@@ -1,0 +1,25 @@
+# label	difference	reason
+# The differences between the routes of the paper's arguments (paper_routes.tsv) and those of the
+# formal proofs that scripts/route_check.py reports, each with its reason.
+#
+# Section II
+II:reach	-eq:3	The proof uses the interval of the random numbers directly: numbers `ξ` that lead a particle along short steps to any point have a positive probability. It does not need the law of the new position, equation (3).
+II:symmetric	-eq:3	The proof uses the reason of the paper for the law of the random numbers: `ξ` and `-ξ` have the same law, and translations preserve the volume.
+eq:5	-II:symmetric	Equation (5) is stated for any symmetric a priori probabilities, as a hypothesis on the matrix. That those of the game are symmetric is `displaced_symmetric` for the square and `latticeMove_ergodic` for a lattice of positions.
+eq:5	-II:chance	The exponential factor is the definition `allowed` of the probability that a move is allowed. That the game with `ξ₃` has it is `chance`.
+eq:4	-II:canonical	Departure: the paper deduces (4) from the probabilities of the configurations, but the mean is over one sequence of moves, and the limits of the probabilities alone do not give it. The formal proof uses Doeblin's condition, from which `convergence` also follows, to bound the mean square of the sums of a bounded property, and the maximal ergodic theorem for the other properties.
+eq:4	+II:canonical-stationary	The same: the argument is for the stationary law of the moves, so it needs that the canonical law is stationary.
+II:canonical	-II:reach	The theorem is for any finite set of states, with the ergodicity as a hypothesis. For the moves on a lattice of positions `lattice_canonical_limit` has it from `latticeMove_ergodic`.
+II:canonical	-eq:6	Departure: that the ensemble goes to the canonical distribution does not follow from the direction of the net flow between two states, equation (6), and the ergodicity. The formal proof bounds the deviation from the canonical distribution by a sum of squares that no move increases.
+II:canonical	+II:balance	The same: the sum of squares does not increase because the canonical ensemble is balanced between any two states, the case of equality of (6).
+II:recount	-eq:5	The paper removes the systems that tried to move from `s` to `r` and were forbidden; the statement compares the numbers with and without them, and does not need the net flow.
+#
+# Section III
+eq:8	-IIIA:isotropic	The paper says that the velocities are isotropic to take the mean over the directions of a collision. The formal proof takes the mean over the directions for each velocity, so it holds for every distribution of the velocities.
+eq:9	-eq:8	The motion theorem takes the time average of the forces near a particle, equation (8), as a hypothesis, since that it equals the mean over the canonical distribution is an assumption of statistical mechanics; (9) is deduced from it.
+eq:10	-IIIA:kinetic	The motion theorem takes the time average of the kinetic energy as a hypothesis, for the same reason. The mean of the kinetic energy in the canonical ensemble is `phaseAverage_kineticEnergy`.
+eq:11	-IIIB:cell	The area `√3 / 2 d₀²` of a cell is in the definition of the ratio `A / A₀`, `areaRatio`; `unitCell` proves that it is the area.
+#
+# Sections IV and V
+IV:table	-eq:14	The column `X₃` is computed from the coefficients as they are printed in (14), which are the numbers of the paper's calculation.
+eq:14	-eq:13	The coefficients are defined by the formulas in (13), and `equation13` proves that they are those of the expansion.

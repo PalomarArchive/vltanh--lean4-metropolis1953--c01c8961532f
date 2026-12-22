@@ -1,0 +1,24 @@
+name: Palomar preflight (Metropolis1953)
+
+# Runs Palomar's complete mechanical verification of the submission of Metropolis et al. 1953 on this commit,
+# as the registry does after a submission, and publishes its report as an artifact. The verifier
+# fetches the repository anonymously, so the repository must be public. A run can take hours, so it
+# only runs on demand. `options` names the paper's Comparator configuration and metadata, in
+# palomar/Metropolis1953/. `uses` and `pipeline_commit` pin the same PalomarSubmission commit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  palomar-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@44e9b92236abf993fa0e97c7d01046bd661a8d61
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 44e9b92236abf993fa0e97c7d01046bd661a8d61
+      request_id: metropolis53
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"palomar/Metropolis1953/comparator.json","formalization_metadata_path":"palomar/Metropolis1953/formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}'

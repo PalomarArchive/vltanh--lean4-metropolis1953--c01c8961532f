@@ -12,7 +12,8 @@ maxSynthPendingDepth = 3
 # Mayer's cluster and virial expansions.
 [[require]]
 name = "ClusterExpansion"
-path = ".lake/ClusterExpansion"
+git = "https://github.com/vltanh/lean4-cluster-expansion"
+rev = "5d5287bca0f8658bd7607a55daab86ceb431d4cc"
 
 [[require]]
 name = "mathlib"

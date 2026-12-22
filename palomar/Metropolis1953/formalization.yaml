@@ -1,0 +1,261 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Metropolis et al. 1953: Equation of State Calculations by Fast Computing Machines"
+  description: >-
+    A Lean 4 formalization of N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller and
+    E. Teller, "Equation of State Calculations by Fast Computing Machines" (J. Chem. Phys. 21,
+    1087-1092, 1953), the paper of the Metropolis algorithm.
+
+
+    Proved: every claim of the paper that has a precise statement, except one on the size of the terms
+    after C_4 (E8). Among them are the approach of the
+    method to the canonical distribution, for finitely many states and for particles in the periodic
+    square; the convergence of the averages along the moves, equation (4); the equation of state (10) of
+    rigid spheres, from the motion of the spheres and in the canonical ensemble; the virial expansion
+    (13) to the fifth virial coefficient, in the limit of large systems; and the numbers of equations
+    (11) and (14) and of Table I that follow from formulas.
+
+
+    The virial theorem and Mayer's virial expansion, which the paper takes from the literature, are
+    proved. The claims of the paper that are false as printed are proved in the closest correct form;
+    in particular, the method is not ergodic for all rigid spheres. The theory of Mayer's expansions is in
+    the package ClusterExpansion.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["cond-mat.stat-mech", "physics.comp-ph", "stat.CO", "math.PR", "math-ph"]
+  msc2020: ["82M31", "65C05", "65C40", "60J05", "82B21", "82B05"]
+
+sources:
+  - title: "Equation of State Calculations by Fast Computing Machines"
+    authors:
+      - "Nicholas Metropolis"
+      - "Arianna W. Rosenbluth"
+      - "Marshall N. Rosenbluth"
+      - "Augusta H. Teller"
+      - "Edward Teller"
+    id: "doi:10.1063/1.1699114"
+    type: "article"
+    location: "The Journal of Chemical Physics 21, 1087-1092 (1953)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+    note: >-
+      The page numbers in the formalization are those of the Los Alamos report LADC-1359,
+      https://www.osti.gov/servlets/purl/4390578, which has the same equations and numbers.
+  - title: "Statistical Mechanics"
+    authors:
+      - "Joseph Edward Mayer"
+      - "Maria Goeppert Mayer"
+    id: "Wiley, New York (1940)"
+    type: "book"
+    location: "pp. 277-291, https://archive.org/details/statisticalmecha029112mbp"
+    relationship: "background"
+    note: >-
+      The virial expansion by irreducible diagrams, in Metropolis1953/External/Mayer1940, from the package
+      ClusterExpansion. The book replaces the logarithm of a sum by that of its largest term, a step
+      that it calls rigorous only for positive cluster integrals; the package proves the expansion for repulsive interactions by the
+      arguments that its README names.
+  - title: "Ueber einen auf die Wärme anwendbaren mechanischen Satz"
+    authors:
+      - "Rudolf Clausius"
+    type: "article"
+    location: "Annalen der Physik 217, 124-130 (1870)"
+    relationship: "background"
+    note: >-
+      The virial theorem, which the paper uses by name, in Metropolis1953/External/Clausius1870. Not read;
+      proved from the mean of the derivative of a bounded quantity.
+  - title: "Note on the Free Volume Equation of State for Hard Spheres"
+    authors:
+      - "William W. Wood"
+    id: "doi:10.1063/1.1700747"
+    type: "article"
+    location: "The Journal of Chemical Physics 20, 1334 (1952)"
+    relationship: "background"
+    note: "The free volume theory; its analogue in the plane gives a column of Table I."
+
+related_formalizations:
+  - id: "https://github.com/vltanh/lean4-hastings1970"
+    relationship: "other"
+    note: >-
+      Lean 4: Hastings's paper of 1970, which generalized the method, by the same maintainer. No code of it
+      is used.
+  - id: "https://github.com/or4nge19/MCMC"
+    relationship: "independent"
+    note: >-
+      Lean 4: the method of Metropolis and Hastings on finite sets, and the theorems of Doeblin and Harris
+      for Markov kernels. Read as text, not used.
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "independent"
+    note: >-
+      Lean 4: the Metropolis-Hastings kernel on general spaces and its reversibility, the exponential
+      formula for labelled graphs. Read as text, not used.
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "independent"
+    note: >-
+      Lean 4: general Metropolis-Hastings kernels, the convergence of finite chains. Read as text, not used.
+  - id: "https://github.com/google-deepmind/formal-papers-2026/tree/main/arxiv/2608.03353"
+    relationship: "independent"
+    note: >-
+      Lean 4: convergence in total variation of the method of Metropolis and Hastings on general spaces when
+      the density of the proposed moves is positive, and laws of large numbers. Read as text, not used.
+  - id: "https://github.com/brianyu43/lean-metro"
+    relationship: "independent"
+    note: >-
+      Lean 4: the method of Metropolis and Hastings on finite sets and Peskun's ordering. Read as text, not
+      used.
+  - id: "https://github.com/leanprover-community/physlib"
+    relationship: "independent"
+    note: "Lean 4: the identity behind the virial theorem at one instant. Read as text, not used."
+  - id: "https://github.com/ukiyois/hs-virial-nbc-identity"
+    relationship: "independent"
+    note: "Lean 4: an identity for the cluster coefficients of hard spheres. Read as text, not used."
+  - id: "https://github.com/TEAM-42KR/hard-disk-b5-lean"
+    relationship: "independent"
+    note: >-
+      Lean 4: the virial coefficients of rigid discs by the sums over irreducible diagrams, and Na's formula
+      for the fifth. Read as text, not used.
+
+status:
+  scope: >-
+    Every claim of the paper that has a precise statement is stated and proved, except one on the size of
+    the terms after C_4 (E8), the claims that are false
+    as printed in corrected form, and so are the two results from the literature that it uses. The
+    theorem on the motion of the spheres takes equation (8) for its time averages as a hypothesis
+    (docs/Metropolis1953/REPORT.md, Section 6). Not formalized: the results of the calculations on the Maniac and the comparison of the
+    curves, the generator of random numbers, and the remarks with no precise statement
+    (docs/Metropolis1953/REPORT.md, Section 9).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code 2.1.354, in the VS Code extension"
+      tool_setup: >-
+        The formalize-math-paper skill, version 4.8.2
+        (https://github.com/vltanh/formalize-math-paper): a main session that read the paper, wrote the
+        statements and coordinated sub-agents (at most 11 at once): an independent reviewer of the
+        statements, provers working in parallel by sections, independent reviewers of the proofs against the
+        paper, a literature search, and independent checks of the findings.
+      cost:
+        wall_time: "1.6 hours, to the audited formalization, with the package ClusterExpansion"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        The maintainer asked for the formalization of the paper with the formalize-math-paper skill, under
+        standing instructions: the closest correct version of a claim that is false as printed, general
+        theory in packages of its own, and fidelity to the paper before anything else.
+  spend_usd: "not tracked"
+  notes: >-
+    The maintainer chose the paper; Claude Code, with Claude Opus 5.6, wrote the formalization, the
+    package ClusterExpansion and the documents, with independent agent reviews of the statements, the
+    proofs, the findings and the literature. No person has reviewed the proofs. See
+    docs/Metropolis1953/CREDITS.md in the repository at the submitted commit.
+
+fidelity:
+  divergences: >-
+    Readings. The periodic square is a product of circles, in any dimension, and the distance of two
+    particles is the shortest one between their images. The potential is a measurable real function
+    that is bounded below at bounded distances; rigid spheres have definitions of their own. Equation
+    (4) is a limit for a large number of moves, with probability one. The pressure in equation (10) is kT
+    times the derivative of the logarithm of the configuration integral, and the density at the surface is
+    the limit of the mean density in thin rings. Equation (13) is an expansion for large systems. The other
+    readings are in docs/Metropolis1953/REPORT.md, Section 6.
+
+
+    Statements. The claims that are false as printed are stated in the closest correct form: the
+    convergence of the method for rigid spheres that are small enough for the square, their number and the
+    maximum displacement, with a counterexample to the ergodicity in general (E1); the approach to the
+    canonical distribution with the property that a system can stay in its state, with a counterexample
+    without it (E2); the signs of the
+    forces in the virial theorem (E3); the constant of (11) (E4); the factor between the number of pairs
+    and the density (E5); the factor 8 pi^4/135 of C_4 (E6); the ratio A_{4,6}/A_{4,5} for the printed
+    A_{4,6}/A_{4,4} (E7); and an entry of Table I (E9).
+
+
+    Proofs. The proofs follow the paper's arguments, except at the steps listed below. The approach to the canonical
+    distribution is proved with a deviation that no move increases, since the two facts from which the paper
+    deduces it do not give it. The convergence for particles in the periodic square, where the states are a
+    continuum, and equation (4) are proved with Doeblin's condition, since the paper's argument is for
+    finitely many states. Equation (7) is proved for impulses in the place of forces, and equation (10) in
+    the canonical ensemble from the scaling of the configuration integral. The table of the departures, with their reasons, is in
+    docs/Metropolis1953/REPORT.md, Section 7.
+
+
+    Cited results. The virial theorem and Mayer's virial expansion are proved, by the arguments that the
+    report names in its Section 2.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.6 sub-agent: the statements, against the scan of the paper, during the proofs"
+    - "Claude Opus 5.6 sub-agents: the statements and the proofs against the paper's pages"
+    - "Claude Opus 5.6 sub-agents: the findings and the departures of the report, and its account of the literature against the sources"
+  notes: >-
+    Independent agents checked the statements against the scan of the paper, compared the proofs with the
+    paper's arguments, and checked the findings of the report. No person has reviewed the work.
+
+alignment:
+  namespace: "Metropolis1953Challenge"
+  statements:
+    - source: "Section II, pp. 7-8"
+      lean: "Metropolis1953Challenge.canonical_limit"
+      module: "Metropolis1953.Challenge"
+      status: "proved, corrected"
+      note: "finitely many states; with the property that a system can stay in its state (E2)"
+    - source: "Section II, pp. 6-8"
+      lean: "Metropolis1953Challenge.convergence"
+      module: "Metropolis1953.Challenge"
+      status: "proved"
+      note: "particles in the periodic square, with a geometric rate"
+    - source: "Equation (4), p. 6"
+      lean: "Metropolis1953Challenge.equation4"
+      module: "Metropolis1953.Challenge"
+      status: "proved"
+      note: "the averages along the moves tend to the canonical averages with probability one"
+    - source: "Section II, pp. 7-9"
+      lean: "Metropolis1953Challenge.rigid_convergence"
+      module: "Metropolis1953.Challenge"
+      status: "proved, corrected"
+      note: "rigid spheres that are small enough for the square, their number and the maximum displacement (E1)"
+    - source: "Section II, p. 7"
+      lean: "Metropolis1953Challenge.rigid_not_ergodic"
+      module: "Metropolis1953.Challenge"
+      status: "proved"
+      note: "compared theorem: a counterexample to the ergodicity for all rigid spheres (E1)"
+    - source: "Equation (10), p. 10"
+      lean: "Metropolis1953Challenge.equation10"
+      module: "Metropolis1953.Challenge"
+      status: "proved"
+      note: "the equation of state in the canonical ensemble; the density at the surface is proved to exist"
+    - source: "Equation (13), p. 14"
+      lean: "Metropolis1953Challenge.equation13"
+      module: "Metropolis1953.Challenge"
+      status: "proved, corrected"
+      note: "the limit of large systems, with the factor 8 pi^4/135 of C_4 (E6)"
+    - source: "Section V, p. 14"
+      lean: "Metropolis1953Challenge.closed_forms"
+      module: "Metropolis1953.Challenge"
+      status: "proved"
+      note: "the integrals for three and four particles; the paper prints no values for those that it calculated algebraically, and measured the last"
+    - source: "Section V, p. 15"
+      lean: "Metropolis1953Challenge.measured_ratio"
+      module: "Metropolis1953.Challenge"
+      status: "proved, corrected"
+      note: "the measured 0.752 within its stated error, as the ratio A_{4,6}/A_{4,5} (E7)"
+    - source: "Equation (14), p. 15"
+      lean: "Metropolis1953Challenge.equation14"
+      module: "Metropolis1953.Challenge"
+      status: "proved"
+      note: "the first two coefficients to the printed digits, and the third within 0.004"
+
+acknowledgements: >-
+  Mathlib (measure theory, probability, analysis). The package ClusterExpansion.

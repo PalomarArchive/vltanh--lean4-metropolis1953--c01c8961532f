@@ -15,12 +15,15 @@
    "configFile": "lakefile.lean"
   },
   {
-   "type": "path",
+   "url": "https://github.com/vltanh/lean4-cluster-expansion",
+   "type": "git",
+   "subDir": null,
    "scope": "",
+   "rev": "5d5287bca0f8658bd7607a55daab86ceb431d4cc",
    "name": "ClusterExpansion",
    "manifestFile": "lake-manifest.json",
+   "inputRev": "5d5287bca0f8658bd7607a55daab86ceb431d4cc",
    "inherited": false,
-   "dir": ".lake/ClusterExpansion",
    "configFile": "lakefile.toml"
   },
   {
