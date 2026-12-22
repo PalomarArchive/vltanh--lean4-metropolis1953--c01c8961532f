@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 
@@ -94,19 +95,120 @@ noncomputable def totalVirial (K : ℕ) : ℝ :=
 the virial, with the area `A = ℓ²`. -/
 theorem totalVirial_eq (hℓ : 0 < ℓ) (K : ℕ) :
     M.totalVirial K = -(2 * M.pressure K * ℓ ^ 2) + M.internalVirial K := by
-  sorry
+  have hl : ∀ k i c, M.lowerWall k i c * M.position k i c = 0 := fun k i c ↦ by
+    by_cases h : M.lowerWall k i c = 0
+    · rw [h, zero_mul]
+    · rw [M.lowerWall_contact k i c h, mul_zero]
+  have hu : ∀ k i c, M.upperWall k i c * M.position k i c = M.upperWall k i c * ℓ := fun k i c ↦ by
+    by_cases h : M.upperWall k i c = 0
+    · rw [h, zero_mul, zero_mul]
+    · rw [M.upperWall_contact k i c h]
+  have hp : 2 * M.pressure K * ℓ ^ 2 =
+      (∑ k ∈ range K, ∑ i, ∑ c, M.upperWall (k + 1) i c * ℓ) / M.time K := by
+    simp only [pressure, ← sum_mul]
+    field_simp
+  rw [hp, totalVirial, internalVirial, ← neg_div, ← add_div, neg_add_eq_sub]
+  simp only [← sum_sub_distrib, sub_mul, add_mul, hl, hu, add_zero]
+
+/-- The sum of the squares of the velocities is the same after each event. -/
+private theorem sum_velocity_sq (k : ℕ) :
+    ∑ i, ∑ c, M.velocity k i c ^ 2 = ∑ i, ∑ c, M.velocity 0 i c ^ 2 := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [M.elastic, ih]
+
+/-- From one event to the next, `∑ m v · q` changes by the virial of the impulses plus twice the
+kinetic energy times the duration of the flight. -/
+private theorem boundary_succ (k : ℕ) :
+    ∑ i, ∑ c, (∑ j, M.impulse (k + 1) i j *
+      ((M.position (k + 1) i c - M.position (k + 1) j c) / d₀) +
+        M.lowerWall (k + 1) i c - M.upperWall (k + 1) i c) * M.position (k + 1) i c +
+      2 * (M.duration k * (m / 2 * ∑ i, ∑ c, M.velocity k i c ^ 2)) =
+    ∑ i, ∑ c, m * M.velocity (k + 1) i c * M.position (k + 1) i c -
+      ∑ i, ∑ c, m * M.velocity k i c * M.position k i c := by
+  rw [show 2 * (M.duration k * (m / 2 * ∑ i, ∑ c, M.velocity k i c ^ 2)) =
+    (M.duration k * m) * ∑ i, ∑ c, M.velocity k i c ^ 2 by ring]
+  simp only [mul_sum (s := univ) (a := M.duration k * m), ← sum_add_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun c _ ↦ ?_
+  rw [M.recoil k i c, M.flight k i c]
+  ring
+
+/-- The quantity `∑ m v · q` is bounded, since the velocities and the positions are. -/
+private theorem abs_boundary_le (k : ℕ) :
+    |∑ i, ∑ c, m * M.velocity k i c * M.position k i c| ≤
+      ∑ _i : Fin N, ∑ _c : Fin 2, |m| * √(∑ i, ∑ c, M.velocity 0 i c ^ 2) * ℓ := by
+  refine (abs_sum_le_sum_abs _ _).trans <| sum_le_sum fun i _ ↦
+    (abs_sum_le_sum_abs _ _).trans <| sum_le_sum fun c _ ↦ ?_
+  have hv : |M.velocity k i c| ≤ √(∑ i, ∑ c, M.velocity 0 i c ^ 2) := by
+    refine Real.abs_le_sqrt ?_
+    rw [← M.sum_velocity_sq k]
+    exact (single_le_sum (f := fun c ↦ M.velocity k i c ^ 2) (fun _ _ ↦ sq_nonneg _)
+      (mem_univ c)).trans (single_le_sum (f := fun i ↦ ∑ c, M.velocity k i c ^ 2)
+        (fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _) (mem_univ i))
+  obtain ⟨h0, h1⟩ := M.mem_square k i c
+  rw [abs_mul, abs_mul, abs_of_nonneg h0]
+  gcongr
 
 /-- **Equation (7)** (`eq:7`), p. 9, the second equality, the virial theorem of Clausius: over a long
 time the mean of `∑ X_i · r_i` over all forces is `-2 E_kin`. -/
 theorem equation7 (hT : Tendsto M.time atTop atTop) :
     Tendsto (fun K ↦ M.totalVirial K + 2 * M.kineticEnergy K) atTop (𝓝 0) := by
-  sorry
+  set G : ℕ → ℝ := fun k ↦ ∑ i, ∑ c, m * M.velocity k i c * M.position k i c
+  set C : ℝ := ∑ _i : Fin N, ∑ _c : Fin 2, |m| * √(∑ i, ∑ c, M.velocity 0 i c ^ 2) * ℓ
+  have hG : ∀ K, M.totalVirial K + 2 * M.kineticEnergy K = (G K - G 0) / M.time K := fun K ↦ by
+    rw [totalVirial, kineticEnergy, ← mul_div_assoc, ← add_div, mul_sum, ← sum_add_distrib,
+      ← sum_range_sub G K]
+    exact congrArg (· / M.time K) (sum_congr rfl fun k _ ↦ M.boundary_succ k)
+  simp only [hG]
+  refine squeeze_zero_norm' (a := fun K ↦ (C + C) / M.time K) ?_ (tendsto_const_nhds.div_atTop hT)
+  filter_upwards [hT.eventually_gt_atTop 0] with K hK
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos hK]
+  gcongr
+  exact (abs_sub _ _).trans (add_le_add (M.abs_boundary_le K) (M.abs_boundary_le 0))
+
+/-- In each event the impulses between the spheres have the virial `1/2 ∑_i ∑_j d₀ J_ij`. -/
+private theorem event_virial (hd : 0 < d₀) (k : ℕ) :
+    ∑ i, ∑ c, (∑ j, M.impulse k i j * ((M.position k i c - M.position k j c) / d₀)) *
+      M.position k i c = 1 / 2 * ∑ i, ∑ j, d₀ * M.impulse k i j := by
+  -- the sum is `∑_i ∑_j a i j` with `a i j = J_ij (q_i - q_j) · q_i / d₀`
+  let a : Fin N → Fin N → ℝ := fun i j ↦
+    ∑ c, M.impulse k i j * ((M.position k i c - M.position k j c) / d₀) * M.position k i c
+  have h1 : ∑ i, ∑ c, (∑ j, M.impulse k i j * ((M.position k i c - M.position k j c) / d₀)) *
+      M.position k i c = ∑ i, ∑ j, a i j := by
+    refine sum_congr rfl fun i _ ↦ ?_
+    simp only [sum_mul]
+    exact sum_comm
+  have h2 : ∀ i j, a i j + a j i = d₀ * M.impulse k i j := fun i j ↦ by
+    have h : a i j + a j i =
+        M.impulse k i j * (∑ c, (M.position k i c - M.position k j c) ^ 2) / d₀ := by
+      simp only [a, M.impulse_symm k j i, ← sum_add_distrib, mul_sum, sum_div]
+      exact sum_congr rfl fun c _ ↦ by ring
+    rw [h]
+    by_cases h0 : M.impulse k i j = 0
+    · simp [h0]
+    · have hc := M.contact k i j h0
+      rw [Real.sqrt_eq_iff_mul_self_eq (sum_nonneg fun _ _ ↦ sq_nonneg _) hd.le] at hc
+      rw [hc]
+      field_simp
+  have h3 : ∑ i, ∑ j, a i j + ∑ i, ∑ j, a i j = ∑ i, ∑ j, d₀ * M.impulse k i j := by
+    nth_rewrite 2 [sum_comm]
+    simp only [← sum_add_distrib, h2]
+  rw [h1, ← h3]
+  ring
 
 /-- **The internal virial** (`eq:9`), p. 10: the sum of `X_i · r_i` over the internal forces is
 `1/2 ∑_i ∑_{j ≠ i} r_ij F_ij`, and `r_ij = d₀` in every collision. -/
 theorem internalVirial_eq (hd : 0 < d₀) (K : ℕ) :
     M.internalVirial K = 1 / 2 * ∑ i, ∑ j with j ≠ i, d₀ * M.meanForce K i j := by
-  sorry
+  have h : ∀ i, ∑ j with j ≠ i, d₀ * M.meanForce K i j = ∑ j, d₀ * M.meanForce K i j := fun i ↦
+    sum_subset (filter_subset _ _) fun j _ hj ↦ by
+      obtain rfl : j = i := by simpa using hj
+      simp [meanForce, M.impulse_self]
+  simp only [internalVirial, M.event_virial hd, h]
+  simp only [meanForce, mul_div_assoc', ← sum_div, mul_sum]
+  congr 1
+  rw [sum_comm]
+  exact sum_congr rfl fun i _ ↦ sum_comm
 
 /-- **Equation (10) for the motion** (`eq:10`), p. 10. If the mean force on each sphere is given by
 equation (8), `∑_j F_ij = m v² π d₀ n` with the mean square `v²` of the velocity, then over a long time
@@ -117,7 +219,25 @@ theorem equation10 (hd : 0 < d₀) (hℓ : 0 < ℓ) (hT : Tendsto M.time atTop a
     (h8 : ∀ i, Tendsto (fun K ↦ ∑ j with j ≠ i, M.meanForce K i j) atTop
       (𝓝 (m * v2 * Real.pi * d₀ * n))) :
     P * ℓ ^ 2 = Ekin * (1 + Real.pi * d₀ ^ 2 * n / 2) := by
-  sorry
+  -- the limit of the internal virial, equation (9)
+  have h9 : Tendsto M.internalVirial atTop (𝓝 (Ekin * (Real.pi * d₀ ^ 2 * n))) := by
+    have h : Tendsto (fun K ↦ 1 / 2 * ∑ i, d₀ * ∑ j with j ≠ i, M.meanForce K i j) atTop
+        (𝓝 (1 / 2 * ∑ _i : Fin N, d₀ * (m * v2 * Real.pi * d₀ * n))) :=
+      (tendsto_finsetSum _ fun i _ ↦ (h8 i).const_mul d₀).const_mul _
+    convert h using 1
+    · ext K
+      simp only [M.internalVirial_eq hd, mul_sum]
+    · rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hE]
+      ring_nf
+  -- equation (7) with the two expressions of the virial
+  have h7 := M.equation7 hT
+  simp only [M.totalVirial_eq hℓ] at h7
+  have hlim : Tendsto (fun K ↦ -(2 * M.pressure K * ℓ ^ 2) + M.internalVirial K +
+      2 * M.kineticEnergy K) atTop
+      (𝓝 (-(2 * P * ℓ ^ 2) + Ekin * (Real.pi * d₀ ^ 2 * n) + 2 * Ekin)) :=
+    (((hP.const_mul 2).mul_const _).neg.add h9).add (hkin.const_mul 2)
+  have := tendsto_nhds_unique h7 hlim
+  linear_combination this / 2
 
 end RigidMotion
 
