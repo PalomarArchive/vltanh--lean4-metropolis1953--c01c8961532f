@@ -150,14 +150,15 @@ private theorem lens_subset {x y p q : ℝ} (h0 : x ^ 2 + y ^ 2 < 1) (h1 : (x - 
 
 /-- When the disc around a point `u` of the lens contains the corners `(1 ± √3 i) / 2`, it contains
 the lens, the common part of the discs around `0` and `1`. -/
-theorem ball_inter_ball_subset_ball {u : ℂ} (h0 : u ∈ Metric.ball 0 1) (h1 : u ∈ Metric.ball 1 1)
+theorem ball_inter_ball_subset_ball {u : ℂ}
     (hz : u.re ^ 2 - u.re + u.im ^ 2 + √3 * u.im < 0)
     (hz' : u.re ^ 2 - u.re + u.im ^ 2 - √3 * u.im < 0) :
     Metric.ball 0 1 ∩ Metric.ball 1 1 ⊆ Metric.ball u 1 := by
   intro w hw
   simp only [mem_inter_iff, mem_ball_one_iff, Complex.zero_re, Complex.zero_im, Complex.one_re,
     Complex.one_im, sub_zero] at *
-  exact lens_subset h0 h1 hz hz' hw.1 hw.2
+  refine lens_subset ?_ ?_ hz hz' hw.1 hw.2 <;>
+    nlinarith [sq_nonneg u.re, sq_nonneg u.im, sq_nonneg (u.re - 1)]
 
 /-- A line of the plane has no area. -/
 theorem volume_line {a b : ℝ} (c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) :
@@ -403,15 +404,31 @@ private theorem sum_indicator_triangle {A B C : Set ℂ} {f g h : ℂ → ℝ} {
     by_cases hA : w ∈ A <;> by_cases hB : w ∈ B <;> by_cases hC : w ∈ C <;>
     simp [hA, hB, hC] at *
 
-/-- **The area common to three unit discs** around `0`, `1` and a point `u` of the upper half plane
-that is in the discs around `0` and `1`, but not in the disc around `(1 - √3 i) / 2`: half the sum
-of the areas common to two of the discs, less `π / 2`, plus the area of the triangle `0, 1, u`. -/
-theorem measureReal_ball_inter_ball_inter_ball {u : ℂ} (hu : 0 < u.im)
+/-- A point that is in the discs around `0` and `1`, but not in the disc around `(1 - √3 i) / 2`, is
+in the upper half plane. -/
+theorem im_pos_of_mem_ball {u : ℂ} (h0 : u ∈ Metric.ball 0 1) (h1 : u ∈ Metric.ball 1 1)
+    (hz : 0 ≤ u.re ^ 2 - u.re + u.im ^ 2 + √3 * u.im) : 0 < u.im := by
+  rw [mem_ball_one_iff] at h0 h1
+  simp only [Complex.zero_re, Complex.zero_im, sub_zero, Complex.one_re, Complex.one_im] at h0 h1
+  by_contra! h
+  have h3 : √3 ^ 2 = 3 := sq_sqrt (by norm_num)
+  have h4 : 1 < √3 := lt_sqrt_of_sq_lt (by norm_num)
+  have h5 : -1 < u.im := by nlinarith
+  have h6 : 0 < u.re := by nlinarith
+  have h7 : u.re < 1 := by nlinarith
+  nlinarith [mul_pos h6 (sub_pos.2 h7),
+    mul_nonneg (neg_nonneg.2 h) (show 0 ≤ √3 + u.im by linarith)]
+
+/-- **The area common to three unit discs** around `0`, `1` and a point `u` that is in the discs
+around `0` and `1`, but not in the disc around `(1 - √3 i) / 2`: half the sum of the areas common to
+two of the discs, less `π / 2`, plus the area of the triangle `0, 1, u`. -/
+theorem measureReal_ball_inter_ball_inter_ball {u : ℂ}
     (h0 : u ∈ Metric.ball 0 1) (h1 : u ∈ Metric.ball 1 1)
     (hz : 0 ≤ u.re ^ 2 - u.re + u.im ^ 2 + √3 * u.im) :
     volume.real (Metric.ball 0 1 ∩ Metric.ball 1 1 ∩ Metric.ball u 1) =
       (commonArea 1 + commonArea ‖u‖ + commonArea ‖u - 1‖ - π) / 2 + u.im / 2 := by
   classical
+  have hu := im_pos_of_mem_ball h0 h1 hz
   rw [mem_ball_one_iff] at h0 h1
   simp only [Complex.zero_re, Complex.zero_im, sub_zero, Complex.one_re, Complex.one_im] at h0 h1
   have m1 : Measurable fun w : ℂ ↦ w.im := by fun_prop

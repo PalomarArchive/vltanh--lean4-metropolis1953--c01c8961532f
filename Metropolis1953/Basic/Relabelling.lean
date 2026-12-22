@@ -78,7 +78,7 @@ private theorem abs_det_relabel (σ : Equiv.Perm (Fin (n + 1))) :
 
 /-- The change to the positions relative to another point preserves the volume. -/
 theorem volume_preimage_relabel {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [SigmaFinite (volume : Measure E)]
+    [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] (σ : Equiv.Perm (Fin (n + 1))) (S : Set (Fin n → E)) :
     volume (relabel σ ⁻¹' S) = volume S := by
   have hdet := abs_det_relabel (E := E) σ

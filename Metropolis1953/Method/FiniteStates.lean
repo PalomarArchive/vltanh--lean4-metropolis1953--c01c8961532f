@@ -486,8 +486,10 @@ theorem recount {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hs
 
 omit [Fintype S] [DecidableEq S] in
 /-- **Removing the forbidden moves** (`II:recount`), p. 8. For two states with `E_r > E_s`, let
-`ν_s` and `ν_r` be the numbers of systems in them. Without the systems that tried to move from `s`
-to `r` and were forbidden, the number in the state `s` is reduced relative to that in `r`. -/
+`ν_s` and `ν_r`, both positive, be the numbers of systems in them when the move is tried, and let
+the a priori probability of a move from `s` to `r` be positive. Without the systems that tried to
+move from `s` to `r` and were forbidden, the number in the state `s` is reduced relative to that in
+`r`. -/
 theorem recount_pair (hkT : 0 < kT) {P : Matrix S S ℝ} {r s : S} (hE : E s < E r)
     (hpos : 0 < P s r) {ν : S → ℝ} (hs : 0 < ν s) (hr : 0 < ν r) :
     (ν s - ν s * P s r * (1 - allowed E kT s r)) / ν r < ν s / ν r := by

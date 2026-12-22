@@ -20,8 +20,9 @@ Alamos, which has the numbers of the equations of the journal. The main results 
 ## Conventions
 
 * `Configuration D N L` are the configurations of `N` particles in a cube of side `L` with periodic
-  boundary conditions, in dimension `D`; the paper has `D = 2`, and says that three dimensions are
-  the same. `AddCircle L` is the circle of length `L`, and `volume` on it has the total mass `L`.
+  boundary conditions, in dimension `D`; the paper has `D = 2`, and says that the extension to three
+  dimensions is obvious (p. 3). `AddCircle L` is the circle of length `L`, and `volume` on it has
+  the total mass `L`.
 * The particles are numbered from `0` and moved one after another; `Fin.ofNat N n` is the particle
   `n mod N`. `randomNumbers D` is the law of the independent random numbers of all moves: `ξ`
   uniform in `(-1, 1)` for each coordinate, and `ξ₃` uniform in `(0, 1)`. A move is allowed when
@@ -36,7 +37,7 @@ Alamos, which has the numbers of the equations of the journal. The main results 
 ## Differences from the printed text
 
 * `C₄` has the factor `8 π⁴ / 135`. The paper prints `8 π³ / 135`, which does not give its value
-  `3.38`.
+  `3.38`. That value is measured, and `equation14` does not state it.
 * The ratio `0.752` is `A₄,₆ / A₄,₅`, printed `A₄,₆ / A₄,₄` (`measured_ratio`).
 * `canonical_limit` has the hypothesis that a system can stay in its state, which holds for the
   moves of the paper; without it the ensemble can oscillate.
@@ -52,7 +53,7 @@ Alamos, which has the numbers of the equations of the journal. The main results 
   `equation10` the pressure is `kT` times the derivative of the logarithm of the configuration
   integral with respect to the area.
 * `equation13` is in the limit of large systems, which the paper does not mention. The pressure in
-  it is the derivative of the limit of `log (Z / N!) / N`. -/
+  it, divided by `kT`, is the derivative of the limit of `log (Z / N!) / N`. -/
 
 @[expose] public section
 
@@ -354,8 +355,8 @@ theorem closed_forms :
 theorem measured_ratio : |A46 / A45 - 0.752| < 0.002 ∧ A46 / A44 < 0.6 := by
   sorry
 
-/-- **Equation (14)** (p. 15), the first three coefficients. The third is `3.179` in the paper, from
-the measured ratio, and differs from it by less than `0.004`. -/
+/-- **Equation (14)** (p. 15), the first three coefficients. The paper's third coefficient, `3.179`,
+comes from the measured ratio; the exact one differs from it by less than `0.004`. -/
 theorem equation14 :
     |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.000005 ∧ |C₃ - 3.179| < 0.004 := by
   sorry

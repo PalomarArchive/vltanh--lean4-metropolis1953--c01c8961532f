@@ -269,10 +269,10 @@ private theorem volume_cluster : volume.real cluster = Real.pi ^ 2 *
   field_simp
   ring
 
-/-- **The square with both diagonals** (`V:ratio`), p. 14. The paper measured this integral by Monte
-Carlo integration. The value is known (Rowlinson 1964, Hemmer 1965, quoted by Clisby and McCoy,
-arXiv cond-mat/0303098, Table 2); the derivation, by the longest of the six distances and the area
-common to three discs, is this formalization's own. -/
+/-- **The square with both diagonals** (`V:ratio`), p. 14, which the paper measured. Table 2 of
+Clisby and McCoy, arXiv cond-mat/0303098, has `8 A₄,₆`, as `∅ / B₂³` for `D = 2`. Each of the six
+pairs is the longest one on the same volume, and the area common to three discs gives the volume of
+the positions of the two other particles. -/
 theorem A46_eq : A46 = 1 - 3 * √3 / (2 * Real.pi) + 1 / Real.pi ^ 2 := by
   have h : {z : Fin 3 → ℂ |
       ∀ b ∈ ([(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)] : List (Fin 4 × Fin 4)),

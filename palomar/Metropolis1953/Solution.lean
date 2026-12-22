@@ -133,8 +133,8 @@ theorem closed_forms :
 theorem measured_ratio : |A46 / A45 - 0.752| < 0.002 ∧ A46 / A44 < 0.6 :=
   Metropolis1953.measured_ratio
 
-/-- **Equation (14)** (p. 15), the first three coefficients. The third is `3.179` in the paper, from
-the measured ratio, and differs from it by less than `0.004`. -/
+/-- **Equation (14)** (p. 15), the first three coefficients. The paper's third coefficient, `3.179`,
+comes from the measured ratio; the exact one differs from it by less than `0.004`. -/
 theorem equation14 :
     |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.000005 ∧ |C₃ - 3.179| < 0.004 :=
   ⟨Metropolis1953.equation14.1, Metropolis1953.equation14.2, equation14_C₃_exact⟩

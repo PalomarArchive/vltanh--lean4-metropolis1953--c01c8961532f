@@ -11,7 +11,7 @@ lens of the area common to three discs. In polar coordinates around `0`, the poi
 does not contain the lens make up two intervals of angles of the length `π / 3` on each circle.
 
 With `volume_similar`, this gives the volume of the triples of points for which a given pair among
-them and the origin is at the longest distance. -/
+them and the origin is at the longest distance, which is less than one. -/
 
 @[expose] public section
 
@@ -33,16 +33,8 @@ private theorem measurableSet_upperPart : MeasurableSet upperPart :=
   (measurableSet_ball.inter measurableSet_ball).inter
     (measurableSet_le measurable_const (by fun_prop))
 
-private theorem im_pos_of_mem_upperPart {u : ℂ} (hu : u ∈ upperPart) : 0 < u.im := by
-  obtain ⟨⟨h0, h1⟩, hz⟩ := (mem_upperPart_iff u).1 hu
-  by_contra! h
-  have h3 : √3 ^ 2 = 3 := sq_sqrt (by norm_num)
-  have h4 : 1 < √3 := lt_sqrt_of_sq_lt (by norm_num)
-  have h5 : -1 < u.im := by nlinarith
-  have h6 : 0 < u.re := by nlinarith
-  have h7 : u.re < 1 := by nlinarith
-  nlinarith [mul_pos h6 (sub_pos.2 h7),
-    mul_nonneg (neg_nonneg.2 h) (show 0 ≤ √3 + u.im by linarith)]
+private theorem im_pos_of_mem_upperPart {u : ℂ} (hu : u ∈ upperPart) : 0 < u.im :=
+  im_pos_of_mem_ball hu.1.1 hu.1.2 hu.2
 
 /-- The angles at which the circle of radius `r` around `0` is in `upperPart`. -/
 private theorem polar_mem_upperPart_iff {r φ : ℝ} (hr : 0 < r) (hφ : φ ∈ Ioo (-π) π) :
@@ -329,7 +321,7 @@ private theorem indicator_lens (u : ℂ) :
       volume.real (Metric.ball 0 1 ∩ Metric.ball 1 1 ∩ Metric.ball v 1) =
         commonArea 1 - (commonArea 1 + π - commonArea ‖v‖ - commonArea ‖v - 1‖ - v.im) / 2 := by
     intro v hv
-    rw [measureReal_ball_inter_ball_inter_ball (im_pos_of_mem_upperPart hv) hv.1.1 hv.1.2 hv.2]
+    rw [measureReal_ball_inter_ball_inter_ball hv.1.1 hv.1.2 hv.2]
     ring
   have hconj : ∀ v : ℂ, v ∈ Metric.ball (0 : ℂ) 1 ∩ Metric.ball 1 1 ↔
       starRingEnd ℂ v ∈ Metric.ball (0 : ℂ) 1 ∩ Metric.ball 1 1 := by
@@ -362,7 +354,7 @@ private theorem indicator_lens (u : ℂ) :
               (starRingEnd ℂ u).im ^ 2 + √3 * (starRingEnd ℂ u).im := fun h ↦
             h2 ⟨(hconj u).1 hu, h⟩
           simp only [Complex.conj_re, Complex.conj_im, neg_sq, not_le] at h3 h4
-          exact ball_inter_ball_subset_ball hu.1 hu.2 h3 (by linarith)
+          exact ball_inter_ball_subset_ball h3 (by linarith)
         rw [h, measureReal_ball_inter_ball, dist_zero_left, norm_one]
   · have h1 : u ∉ upperPart := fun h ↦ hu h.1
     have h2 : starRingEnd ℂ u ∉ upperPart := fun h ↦ hu ((hconj u).2 h.1)
@@ -441,7 +433,7 @@ theorem volume_closed_lens_pairs :
   rw [a₁.le_iff_lt, a₂.le_iff_lt, a₃.le_iff_lt, a₄.le_iff_lt, a₅.le_iff_lt]
 
 /-- The volume of a set of pairs of points of the plane after a similarity with the ratio `‖x‖`. -/
-theorem volume_preimage_inv_smul {x : ℂ} (hx : x ≠ 0) {S : Set (ℂ × ℂ)} (hS : MeasurableSet S) :
+theorem volume_preimage_inv_smul {x : ℂ} (hx : x ≠ 0) (S : Set (ℂ × ℂ)) :
     volume ((x⁻¹ • ·) ⁻¹' S) = ENNReal.ofReal (‖x‖ ^ 4) * volume S := by
   have hn : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
   let c : Circle := ⟨x / ‖x‖, by simp [Submonoid.unitSphere, hn]⟩
@@ -455,15 +447,16 @@ theorem volume_preimage_inv_smul {x : ℂ} (hx : x ≠ 0) {S : Set (ℂ × ℂ)}
       field_simp
     have : ‖x‖⁻¹ • Prod.map (rotation c⁻¹) (rotation c⁻¹) p = x⁻¹ • p := Prod.ext (hz _) (hz _)
     rw [mem_preimage, mem_preimage, mem_preimage, this]
-  have hm : MeasurableSet ((‖x‖⁻¹ • ·) ⁻¹' S : Set (ℂ × ℂ)) := (measurable_const_smul _) hS
+  have he := (rotation c⁻¹).toHomeomorph.measurableEmbedding
   have hmp := (rotation c⁻¹).measurePreserving.prod (rotation c⁻¹).measurePreserving
-  rw [hpre, Measure.volume_eq_prod, hmp.measure_preimage hm.nullMeasurableSet,
+  rw [hpre, Measure.volume_eq_prod, hmp.measure_preimage_emb (he.prodMap he),
     Measure.addHaar_preimage_smul (volume.prod volume) (inv_ne_zero hn)]
   congr 2
   simp [Module.finrank_prod]
 
-/-- The triples `(x, p)`, with a point `x` of the unit disc and a pair of points `p` such that the
-similarity that takes `x` to `1` takes `p` to a pair in `S`. -/
+/-- The volume of the triples `(x, p)`, with a point `x` of the unit disc and a pair of points `p`
+such that the similarity that takes `x` to `1` takes `p` to a pair in `S`, is `π / 3` times the
+volume of `S`. -/
 theorem volume_similar {S : Set (ℂ × ℂ)} (hS : MeasurableSet S) :
     volume {q : ℂ × ℂ × ℂ | ‖q.1‖ < 1 ∧ q.1⁻¹ • q.2 ∈ S} =
       ENNReal.ofReal (π / 3) * volume S := by
@@ -475,7 +468,7 @@ theorem volume_similar {S : Set (ℂ × ℂ)} (hS : MeasurableSet S) :
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := volume) (0 : ℂ))]
       with x hx
     by_cases h : ‖x‖ < 1
-    · rw [indicator_of_mem (show ‖x‖ ∈ Iio 1 from h), ← volume_preimage_inv_smul hx hS]
+    · rw [indicator_of_mem (show ‖x‖ ∈ Iio 1 from h), ← volume_preimage_inv_smul hx S]
       congr 1
       ext p
       simp [h]
