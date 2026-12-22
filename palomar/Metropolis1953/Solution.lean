@@ -3,6 +3,7 @@ module
 public import Metropolis1953.EquationOfState.Canonical
 public import Metropolis1953.Method.Convergence
 public import Metropolis1953.Method.FiniteStates
+public import Metropolis1953.Method.RigidConvergence
 public import Metropolis1953.Method.RigidSpheres
 public import Metropolis1953.VirialExpansion.ClosedForms
 public import Metropolis1953.VirialExpansion.Equation13

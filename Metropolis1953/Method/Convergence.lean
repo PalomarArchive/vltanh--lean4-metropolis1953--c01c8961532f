@@ -1,5 +1,6 @@
 module
 
+public import Metropolis1953.Basic.RandomMaps
 public import Metropolis1953.Method.Moves
 
 /-! # Section II: the method for the particles in the periodic square
