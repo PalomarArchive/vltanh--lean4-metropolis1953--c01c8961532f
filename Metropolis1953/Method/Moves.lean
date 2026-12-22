@@ -553,9 +553,9 @@ theorem small_steps (V : ℝ → ℝ) (kT : ℝ) {α : ℝ} (hα : 0 ≤ α) (x�
 
 omit [NeZero N] in
 /-- **Large steps** (`II:large-steps`), p. 8: if the maximum displacement `α` is too large, most
-moves will be forbidden. For rigid spheres the probability that a move of the particle `i` is
-allowed is at most the volume of the positions where it does not overlap the others, divided by the
-volume of the cube of side `2 α`. -/
+moves will be forbidden. For rigid spheres and `2 α ≤ L` the probability that a move of the particle
+`i` is allowed is at most the volume of the positions where it does not overlap the others, divided
+by the volume of the cube of side `2 α`. -/
 theorem large_steps (d₀ : ℝ) {α : ℝ} (hα : 0 < α) (hαL : 2 * α ≤ L) (x : Configuration D N L)
     (i : Fin N) :
     (moveNumbers D).real {u | NoOverlap d₀ (displaced α i x u.1)} ≤

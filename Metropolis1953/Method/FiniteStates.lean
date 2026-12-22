@@ -484,6 +484,19 @@ theorem recount {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hs
   refine sum_congr rfl fun r _ ↦ ?_
   rw [mul_left_comm, exp_mul_allowed r s, hsymm.apply s r, mul_left_comm]
 
+omit [Fintype S] [DecidableEq S] in
+/-- **Removing the forbidden moves** (`II:recount`), p. 8. For two states with `E_r > E_s`, let
+`ν_s` and `ν_r` be the numbers of systems in them. Without the systems that tried to move from `s`
+to `r` and were forbidden, the number in the state `s` is reduced relative to that in `r`. -/
+theorem recount_pair (hkT : 0 < kT) {P : Matrix S S ℝ} {r s : S} (hE : E s < E r)
+    (hpos : 0 < P s r) {ν : S → ℝ} (hs : 0 < ν s) (hr : 0 < ν r) :
+    (ν s - ν s * P s r * (1 - allowed E kT s r)) / ν r < ν s / ν r := by
+  have h : allowed E kT s r < 1 := by
+    rw [allowed_of_ge hE.le, Real.exp_lt_one_iff]
+    exact div_neg_of_neg_of_pos (by linarith) hkT
+  exact div_lt_div_of_pos_right
+    (sub_lt_self _ (mul_pos (mul_pos hs hpos) (sub_pos.2 h))) hr
+
 /-- The frequencies of `recount` are not canonical (`II:recount`): a state `s` from which a move can
 increase the energy is counted too rarely compared with a state `r` of the highest energy, from
 which every move is allowed. For two other states the comparison depends on the moves out of both.

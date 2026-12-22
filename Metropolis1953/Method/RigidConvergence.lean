@@ -8,8 +8,8 @@ public import Metropolis1953.Method.RigidSpheres
 
 /-! # Section II: small rigid spheres
 
-For rigid spheres that are small compared with the square and the maximum displacement, the method
-is ergodic, and its configurations have, after many moves, the canonical probabilities. -/
+For rigid spheres that are small enough for the square, their number and the maximum displacement,
+the configurations of the method have, after many moves, the canonical probabilities. -/
 
 @[expose] public section
 
@@ -198,7 +198,8 @@ variable {D N : ℕ} {L : ℝ} [NeZero N]
 variable [Fact (0 < L)]
 
 /-- **The method for small rigid spheres** (`II:rigid-canonical`): for every diameter up to some
-`δ > 0`, the probabilities after `n` moves tend to those of the canonical ensemble, in which all
+`δ > 0`, which depends on the number of spheres, the square and the maximum displacement, the
+probabilities after `n` moves tend to those of the canonical ensemble, in which all
 configurations without overlap have the same probability density. -/
 theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
     ∃ δ > 0, ∀ d₀ ≤ δ, ∃ C, ∃ r ∈ Set.Ioo (0 : ℝ) 1, ∀ x₀ : Configuration D N L, NoOverlap d₀ x₀ →
@@ -224,9 +225,9 @@ theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
   simp only [rigidRun_eq_trajectory]
   exact this
 
-/-- **Equation (4) for small rigid spheres** (`II:rigid-mean`): the mean over the moves of a
-property `F` that has a canonical average tends to the mean over the configurations without
-overlap. -/
+/-- **Equation (4) for small rigid spheres** (`II:rigid-mean`): for every diameter up to some
+`δ > 0`, as in `rigid_convergence`, the mean over the moves of a property `F` that has a canonical
+average tends to the mean over the configurations without overlap. -/
 theorem rigid_equation4 (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
     ∃ δ > 0, ∀ d₀ ≤ δ, ∀ F : Configuration D N L → ℝ, Measurable F →
       IntegrableOn F {x | NoOverlap d₀ x} → ∀ x₀ : Configuration D N L, NoOverlap d₀ x₀ →

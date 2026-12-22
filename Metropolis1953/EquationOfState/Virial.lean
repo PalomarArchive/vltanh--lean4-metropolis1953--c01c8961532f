@@ -154,7 +154,11 @@ private theorem abs_boundary_le (k : ℕ) :
   gcongr
 
 /-- **Equation (7)** (`eq:7`), p. 9, the second equality, the virial theorem of Clausius: over a
-long time the mean of `∑ X_i · r_i` over all forces is `-2 E_kin`. -/
+long time the mean of `∑ X_i · r_i` over all forces is `-2 E_kin`.
+
+Departure from the paper: the theorem of Clausius is about forces that are functions of the time,
+and the forces between rigid spheres are impulses. The proof here is his argument for a motion with
+impulses: `∑ m v_i · r_i` is bounded, so the mean of its changes tends to zero. -/
 theorem equation7 (hT : Tendsto M.time atTop atTop) :
     Tendsto (fun K ↦ M.totalVirial K + 2 * M.kineticEnergy K) atTop (𝓝 0) := by
   set G : ℕ → ℝ := fun k ↦ ∑ i, ∑ c, m * M.velocity k i c * M.position k i c
@@ -219,7 +223,8 @@ equation (8): over a long time the mean force on each sphere is `∑_j F_ij = m 
 mean square `v²` of the velocity. That the number `n` in it is the average density of the other
 particles at the surface of a sphere is the paper's argument on the collisions (`equation8`), which
 is about averages and not about one motion. Then over a long time the pressure tends to a limit
-`P` with `P A = E_kin (1 + π d₀² n / 2)`. In the canonical ensemble `n` is that density, and
+`P` with `P A = E_kin (1 + π d₀² n / 2)`, where `A = ℓ²` is the area of the square in which the
+centres move. In the canonical ensemble `n` is that density, and
 `P A = N kT (1 + π d₀² n / 2)` (`Metropolis1953.equation10`). -/
 theorem equation10 (hd : 0 < d₀) (hℓ : 0 < ℓ) (hT : Tendsto M.time atTop atTop) {Ekin v2 n : ℝ}
     (hE : Ekin = N * m * v2 / 2) (hkin : Tendsto M.kineticEnergy atTop (𝓝 Ekin))

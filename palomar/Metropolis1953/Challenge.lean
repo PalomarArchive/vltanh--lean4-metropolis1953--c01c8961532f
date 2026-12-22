@@ -41,7 +41,8 @@ Alamos, which has the numbers of the equations of the journal. The main results 
   moves of the paper; without it the ensemble can oscillate.
 * `rigid_not_ergodic` contradicts, for large rigid spheres, the sentence "Since this is true of all
   particles we may reach any point in configuration space" (p. 7). `rigid_convergence` is the
-  convergence for spheres that are small enough.
+  convergence for spheres that are small enough for the square, their number and the maximum
+  displacement.
 * `convergence` and `equation4` are for the continuous square; the paper argues for a finite number
   of states.
 * The printed `A₃,₃` integrates over the positions of all three particles, for a unit area. Here one
@@ -283,9 +284,10 @@ theorem equation4 {V : ℝ → ℝ} (hV : Measurable V)
         (𝓝 (canonicalAverage V kT F)) := by
   sorry
 
-/-- **The method for small rigid spheres** (pp. 7 to 9): for every diameter up to some `δ > 0`, the
-probabilities after `n` moves tend to those of the canonical ensemble, in which all configurations
-without overlap have the same probability density. -/
+/-- **The method for small rigid spheres** (pp. 7 to 9): for every diameter up to some `δ > 0`,
+which depends on the number of spheres, the square and the maximum displacement, the probabilities
+after `n` moves tend to those of the canonical ensemble, in which all configurations without overlap
+have the same probability density. -/
 theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
     ∃ δ > 0, ∀ d₀ ≤ δ, ∃ C, ∃ r ∈ Set.Ioo (0 : ℝ) 1, ∀ x₀ : Configuration D N L, NoOverlap d₀ x₀ →
       ∀ (n : ℕ) (B : Set (Configuration D N L)), MeasurableSet B →

@@ -64,9 +64,10 @@ theorem equation4 {V : ℝ → ℝ} (hV : Measurable V)
         (𝓝 (canonicalAverage V kT F)) :=
   Metropolis1953.equation4 hV hbelow hkT hα hF hFi x₀
 
-/-- **The method for small rigid spheres** (pp. 7 to 9): for every diameter up to some `δ > 0`, the
-probabilities after `n` moves tend to those of the canonical ensemble, in which all configurations
-without overlap have the same probability density. -/
+/-- **The method for small rigid spheres** (pp. 7 to 9): for every diameter up to some `δ > 0`,
+which depends on the number of spheres, the square and the maximum displacement, the probabilities
+after `n` moves tend to those of the canonical ensemble, in which all configurations without overlap
+have the same probability density. -/
 theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
     ∃ δ > 0, ∀ d₀ ≤ δ, ∃ C, ∃ r ∈ Set.Ioo (0 : ℝ) 1, ∀ x₀ : Configuration D N L, NoOverlap d₀ x₀ →
       ∀ (n : ℕ) (B : Set (Configuration D N L)), MeasurableSet B →

@@ -71,7 +71,7 @@ private lemma tendsto_mean {α : Type*} [MeasurableSpace α] (μ : Measure α) [
 /-- **The naive method** (`II:naive`), p. 5: the average of `F` over independent random
 configurations with the weights `exp (-E / kT)` tends to the canonical average, for a potential that
 is bounded from below at bounded distances and a function `F` that has a canonical average. -/
-theorem naive_method {V : ℝ → ℝ} (hV : Measurable V) 
+theorem naive_method {V : ℝ → ℝ} (hV : Measurable V)
     (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT)
     {F : Configuration D N L → ℝ} (hF : Measurable F)
     (hFi : Integrable fun x : Configuration D N L ↦ F x * Real.exp (-energy V x / kT)) :
@@ -247,10 +247,10 @@ private lemma volume_noOverlap_le {d₀ : ℝ} (hd : 0 < d₀) (hdL : d₀ ≤ L
 
 end Excluded
 
-/-- **The naive method is not practical** (`II:naive-impractical`), p. 5, for rigid spheres: a
-random configuration has no overlap with a probability of at most `∏_{i<N} (1 - i π d₀² / 4 L²)`.
-Each sphere excludes the disc of radius `d₀` around its centre for the centres of the others. The
-bound counts the discs of diameter `d₀`, which are disjoint. -/
+/-- **The naive method is not practical** (`II:naive-impractical`), p. 5, for rigid spheres of
+diameter `d₀ ≤ L`: a random configuration has no overlap with a probability of at most
+`∏_{i<N} (1 - i π d₀² / 4 L²)`. Each sphere excludes the disc of radius `d₀` around its centre for
+the centres of the others. The bound counts the discs of diameter `d₀`, which are disjoint. -/
 theorem noOverlap_le {d₀ : ℝ} (hd : 0 < d₀) (hdL : d₀ ≤ L) :
     (uniformConfiguration 2 N L).real {x | NoOverlap d₀ x} ≤
       ∏ i ∈ range N, max 0 (1 - i * (Real.pi * d₀ ^ 2 / (4 * L ^ 2))) := by

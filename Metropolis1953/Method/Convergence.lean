@@ -195,7 +195,12 @@ variable {D N : ℕ} {L : ℝ} [Fact (0 < L)] [NeZero N]
 
 /-- **The method chooses configurations with the canonical probability** (`II:canonical-space`), pp.
 6 to 8: after `n` moves the probability of a set of configurations differs from its canonical
-probability by at most `C rⁿ` with `r < 1`, for every configuration at first and every set. -/
+probability by at most `C rⁿ` with `r < 1`, for every configuration at first and every set.
+
+Departure from the paper: its argument counts the systems in each of finitely many states
+(`canonical_limit`), which has no meaning for a continuum of configurations. The proof here is by
+Doeblin's condition: after some sweeps the law of the configuration is at least a fixed positive
+measure, whatever the configuration was at first (`exists_minorization_move`). -/
 theorem convergence {V : ℝ → ℝ} (hV : Measurable V)
     (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α) :
     ∃ C, ∃ r ∈ Set.Ioo (0 : ℝ) 1, ∀ (x₀ : Configuration D N L) (n : ℕ),
@@ -216,7 +221,12 @@ theorem convergence {V : ℝ → ℝ} (hV : Measurable V)
 
 /-- **Equation (4)** (`eq:4`), p. 6: the mean `1 / M ∑_{j=1}^M F_j` of a property `F` that has
 a canonical average, over the configurations after the moves, in which a configuration is counted
-again when a move is forbidden, tends to the canonical average of `F`. -/
+again when a move is forbidden, tends to the canonical average of `F`.
+
+Departure from the paper: it deduces (4) from the probabilities of the configurations, but the mean
+is over one sequence of moves. For a bounded `F` the proof here bounds the mean square of the sum of
+the deviations of `F` by a multiple of `M`, with the rate of `convergence`; for the other `F` it
+uses the maximal ergodic theorem (`RandomMaps.ae_tendsto_average_of_integrable`). -/
 theorem equation4 {V : ℝ → ℝ} (hV : Measurable V)
     (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α)
     {F : Configuration D N L → ℝ} (hF : Measurable F)
