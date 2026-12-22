@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Metropolis1953.Challenge",
+  "solution_module": "Metropolis1953.Solution",
+  "theorem_names": [
+    "Metropolis1953Challenge.canonical_limit",
+    "Metropolis1953Challenge.convergence",
+    "Metropolis1953Challenge.equation4",
+    "Metropolis1953Challenge.rigid_convergence",
+    "Metropolis1953Challenge.rigid_not_ergodic",
+    "Metropolis1953Challenge.equation10",
+    "Metropolis1953Challenge.equation13",
+    "Metropolis1953Challenge.closed_forms",
+    "Metropolis1953Challenge.equation14"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

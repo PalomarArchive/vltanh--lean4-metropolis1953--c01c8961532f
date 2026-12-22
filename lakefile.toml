@@ -1,0 +1,35 @@
+name = "Metropolis1953"
+version = "0.1.0"
+keywords = ["math", "probability", "statistical-mechanics", "markov-chain-monte-carlo", "virial-expansion"]
+description = "A Lean 4 formalization of Metropolis, Rosenbluth, Rosenbluth, Teller and Teller 1953, Equation of State Calculations by Fast Computing Machines"
+defaultTargets = ["Metropolis1953", "Palomar"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+maxSynthPendingDepth = 3
+
+# Mayer's cluster and virial expansions.
+[[require]]
+name = "ClusterExpansion"
+path = ".lake/ClusterExpansion"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc1"
+
+# The paper's library, in the namespace Metropolis1953: the definitions of the Challenge in
+# Metropolis1953/Defs.lean, general mathematics in Metropolis1953/Basic/, the results that the paper
+# cites in Metropolis1953/External/, and the paper's sections in the other modules.
+[[lean_lib]]
+name = "Metropolis1953"
+globs = ["Metropolis1953.+"]
+
+# The Challenge and the Solution, the modules Metropolis1953.Challenge and Metropolis1953.Solution of the
+# source directory palomar/ (Comparator: palomar/Metropolis1953/comparator.json). Declared last: Lake
+# gives a module to the last library whose patterns match it, and the glob above matches these names.
+[[lean_lib]]
+name = "Palomar"
+srcDir = "palomar"
+roots = ["Metropolis1953.Challenge", "Metropolis1953.Solution"]
