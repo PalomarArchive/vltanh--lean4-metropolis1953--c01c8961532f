@@ -60,9 +60,9 @@ theorem equation5 {P : Matrix S S ℝ} {r s : S} (hrs : r ≠ s) (hP : P r s = P
   rw [transition_of_ne hrs, transition_of_ne hrs.symm, allowed_of_le hE, allowed_of_ge hE, ← hP]
   ring
 
-/-- **Equation (6)** (`eq:6`), p. 8: between any two states `r` and `s` with
-`ν_r / ν_s > exp (-E_r / kT) / exp (-E_s / kT)`, on the average more systems move from `r` to `s`
-than from `s` to `r`. -/
+/-- **Equation (6)** (`eq:6`), p. 8: between any two states `r` and `s`, if a
+move can carry a system from one to the other and `ν_r / ν_s > exp (-E_r / kT) / exp (-E_s / kT)`,
+on the average more systems move from `r` to `s` than from `s` to `r`. -/
 theorem equation6 {P : Matrix S S ℝ} {r s : S} (hP : P r s = P s r) (hpos : 0 < P r s)
     {ν : S → ℝ} (hν : 0 < ν s)
     (h : Real.exp (-E r / kT) / Real.exp (-E s / kT) < ν r / ν s) :
@@ -485,7 +485,9 @@ theorem recount {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hs
   rw [mul_left_comm, exp_mul_allowed r s, hsymm.apply s r, mul_left_comm]
 
 /-- The frequencies of `recount` are not canonical (`II:recount`): a state `s` from which a move can
-increase the energy is counted too rarely compared with a state `r` of the highest energy. -/
+increase the energy is counted too rarely compared with a state `r` of the highest energy, from
+which every move is allowed. For two other states the comparison depends on the moves out of both.
+-/
 theorem recount_lt (hkT : 0 < kT) {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S)
     (hsymm : P.IsSymm) {r s t : S} (hr : ∀ q, E q ≤ E r) (hst : E s < E t) (hpos : 0 < P s t) :
     (∑ q, Real.exp (-E q / kT) * (P q s * allowed E kT q s)) /
@@ -560,7 +562,7 @@ private lemma latticeMove_pos {a : ℕ} {i : Fin N} {r s : Fin N → Fin D → Z
 omit [NeZero N] in
 /-- Every configuration of the lattice is reached from every other one by displacements of one
 coordinate of one particle by one step. -/
-private lemma latticeMove_ergodic {a : ℕ} (ha : 0 < a) (r s : Fin N → Fin D → ZMod m) :
+private lemma latticeMove_reach {a : ℕ} (ha : 0 < a) (r s : Fin N → Fin D → ZMod m) :
     Relation.ReflTransGen (fun r s ↦ ∃ i, 0 < latticeMove a i r s) r s := by
   -- the displacements that successive moves can produce
   let R : (Fin N → Fin D → ZMod m) → Prop := fun t ↦
@@ -592,18 +594,28 @@ private lemma latticeMove_ergodic {a : ℕ} (ha : 0 < a) (r s : Fin N → Fin D 
     exact sum_induction _ R hadd hzero fun i _ ↦ sum_induction _ R hadd hzero fun k _ ↦ hnsmul _ i k
   simpa using hall (s - r) r
 
-/-- **The method on a lattice of positions** (`II:canonical-lattice`): the a priori probabilities
-are symmetric, a particle can stay, and it reaches any other point in a finite number of moves (p.
-7). For every energy the numbers of the systems in the states tend to those of the canonical
-ensemble. -/
+omit [NeZero N] in
+/-- **The moves on a lattice of positions** (`II:reach-lattice`), p. 7: the a priori probabilities
+are symmetric, a particle can stay in its place, and the method is ergodic, since a finite number of
+moves leads from any state to any other one. -/
+theorem latticeMove_ergodic {a : ℕ} (ha : 0 < a) :
+    (∀ i, (latticeMove a i : Matrix (Fin N → Fin D → ZMod m) _ ℝ).IsSymm) ∧
+      (∀ i (r : Fin N → Fin D → ZMod m), 0 < latticeMove a i r r) ∧
+      ∀ r s : Fin N → Fin D → ZMod m,
+        Relation.ReflTransGen (fun r s ↦ ∃ i, 0 < latticeMove a i r s) r s :=
+  ⟨latticeMove_isSymm a,
+    fun _ _ ↦ latticeMove_pos (fun _ ↦ ⟨0, by constructor <;> omega⟩) (by simp),
+    latticeMove_reach ha⟩
+
+/-- **The method on a lattice of positions** (`II:canonical-lattice`): for every energy the numbers
+of the systems in the states tend to those of the canonical ensemble. -/
 theorem lattice_canonical_limit (hkT : 0 < kT) {a : ℕ} (ha : 0 < a)
     (E : (Fin N → Fin D → ZMod m) → ℝ) (ν₀ : (Fin N → Fin D → ZMod m) → ℝ)
     (s : Fin N → Fin D → ZMod m) :
     Tendsto (fun n ↦ ensemble E kT (latticeMove a) ν₀ n s) atTop
       (𝓝 ((∑ t, ν₀ t) * (Real.exp (-E s / kT) / ∑ t, Real.exp (-E t / kT)))) := by
-  refine canonical_limit hkT (latticeMove_mem_rowStochastic a) (latticeMove_isSymm a) (fun i r ↦ ?_)
-    (latticeMove_ergodic ha) ν₀ s
-  exact latticeMove_pos (fun _ ↦ ⟨0, by constructor <;> omega⟩) (by simp)
+  obtain ⟨hsymm, hstay, hergodic⟩ := latticeMove_ergodic (N := N) (D := D) (m := m) ha
+  exact canonical_limit hkT (latticeMove_mem_rowStochastic a) hsymm hstay hergodic ν₀ s
 
 end Lattice
 

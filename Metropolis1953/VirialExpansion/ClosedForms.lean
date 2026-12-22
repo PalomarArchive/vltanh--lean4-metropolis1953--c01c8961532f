@@ -140,11 +140,13 @@ theorem equation14 : |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.0000
   norm_num at hl hu hl' hu'
   constructor <;> rw [abs_lt] <;> constructor <;> linarith
 
-/-- **Equation (14), the third coefficient** (`eq:14`, `V:ratio`), p. 15: the measured ratio `0.752`
-gives the printed `C₃ = 3.179`, up to the rounding of the ratio, if it is that of `A₄,₆` to `A₄,₅`.
-The paper prints `A₄,₆ / A₄,₄`, with which `C₃` would be less than `2.76`. -/
+/-- **Equation (14), the third coefficient** (`eq:14`, `V:ratio`), p. 15: with the measured value
+`0.752 A₄,₅` in the place of `A₄,₆`, equation (13) gives the printed `C₃ = 3.179`, up to the
+rounding of the ratio. The paper prints the ratio as `A₄,₆ / A₄,₄`; with `0.752 A₄,₄` the
+coefficient would be less than `2.76`. -/
 theorem equation14_C₃ :
-    (A46 / A45 = 0.752 → |C₃ - 3.179| < 0.001) ∧ (A46 / A44 = 0.752 → C₃ < 2.76) := by
+    |Real.pi ^ 3 * (6 * A45 - 3 * A44 - 0.752 * A45) / 3 ^ (3 / 2 : ℝ) - 3.179| < 0.001 ∧
+      Real.pi ^ 3 * (6 * A45 - 3 * A44 - 0.752 * A44) / 3 ^ (3 / 2 : ℝ) < 2.76 := by
   have hpi := Real.pi_pos
   have h₁ := Real.pi_gt_d20
   have h₂ := Real.pi_lt_d20
@@ -166,34 +168,33 @@ theorem equation14_C₃ :
   norm_num at hl hu hl' hu'
   have h0 : 0 < 3 * √3 := by positivity
   constructor
-  · intro h
-    have h46 : A46 = 0.752 * A45 := (div_eq_iff fun h0 ↦ by norm_num [h0] at h).1 h
-    have hC : C₃ = (5.248 * (Real.pi ^ 3 * A45) - 3 * (Real.pi ^ 3 * A44)) / (3 * √3) := by
-      rw [C₃, h3, h46]
+  · have hC : Real.pi ^ 3 * (6 * A45 - 3 * A44 - 0.752 * A45) / 3 ^ (3 / 2 : ℝ) =
+        (5.248 * (Real.pi ^ 3 * A45) - 3 * (Real.pi ^ 3 * A44)) / (3 * √3) := by
+      rw [h3]
       ring
     rw [hC, h44, h45, abs_lt, lt_sub_iff_add_lt, sub_lt_iff_lt_add, lt_div_iff₀ h0, div_lt_iff₀ h0]
     constructor <;> linarith
-  · intro h
-    have h46 : A46 = 0.752 * A44 := (div_eq_iff fun h0 ↦ by norm_num [h0] at h).1 h
-    have hC : C₃ = (6 * (Real.pi ^ 3 * A45) - 3.752 * (Real.pi ^ 3 * A44)) / (3 * √3) := by
-      rw [C₃, h3, h46]
+  · have hC : Real.pi ^ 3 * (6 * A45 - 3 * A44 - 0.752 * A44) / 3 ^ (3 / 2 : ℝ) =
+        (6 * (Real.pi ^ 3 * A45) - 3.752 * (Real.pi ^ 3 * A44)) / (3 * √3) := by
+      rw [h3]
       ring
     rw [hC, h44, h45, div_lt_iff₀ h0]
     linarith
 
-/-- **Equation (14), the fourth coefficient** (`eq:14`), p. 15: with the measured value `0.585` of
-the sum over the diagrams, `C₄ = 8 π⁴ (0.585) / 135 = 3.38`. The paper prints `8 π³ (0.585) / 135`,
-which is less than `1.08`. -/
+/-- **Equation (14), the fourth coefficient** (`eq:14`), p. 15: with the measured value `0.585` in
+the place of the sum over the diagrams, equation (13) gives the printed
+`C₄ = 8 π⁴ (0.585) / 135 = 3.38`. The paper prints `8 π³ (0.585) / 135`, which is less than `1.08`.
+-/
 theorem equation14_C₄ :
-    (fiveParticleSum = 0.585 → |C₄ - 3.38| < 0.005) ∧ 8 * Real.pi ^ 3 * 0.585 / 135 < 1.08 := by
+    |8 * Real.pi ^ 4 / 135 * 0.585 - 3.38| < 0.005 ∧ 8 * Real.pi ^ 3 / 135 * 0.585 < 1.08 := by
   have h₁ := Real.pi_gt_d20
   have h₂ := Real.pi_lt_d20
   have hl : 3.1415 ^ 4 < Real.pi ^ 4 := by gcongr; linarith
   have hu : Real.pi ^ 4 < 3.1416 ^ 4 := by gcongr; linarith
   have hu' : Real.pi ^ 3 < 3.1416 ^ 3 := by gcongr; linarith
   norm_num at hl hu hu'
-  refine ⟨fun h ↦ ?_, by linarith⟩
-  rw [C₄, h, abs_lt]
+  refine ⟨?_, by linarith⟩
+  rw [abs_lt]
   constructor <;> linarith
 
 end Metropolis1953

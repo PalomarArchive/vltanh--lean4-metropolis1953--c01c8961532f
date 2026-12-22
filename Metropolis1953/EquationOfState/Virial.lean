@@ -22,7 +22,8 @@ open Finset Filter Topology
 
 /-- A motion of `N` rigid spheres of diameter `d₀` and mass `m` whose centres stay in the square
 `[0, ℓ]²`. It is a sequence of free flights that end with an event, in which spheres that touch each
-other, or touch a wall, receive impulses. -/
+other, or touch a wall, receive impulses. That the spheres do not overlap during the flights is not
+among the conditions, since the results do not need it. -/
 structure RigidMotion (N : ℕ) (d₀ m ℓ : ℝ) where
   /-- The duration of the flight after the event `k`; the motion starts with the event `0`. -/
   duration : ℕ → ℝ

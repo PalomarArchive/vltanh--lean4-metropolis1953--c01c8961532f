@@ -19,8 +19,8 @@ namespace Metropolis1953
 open MeasureTheory
 
 /-- **Elastic recoil** (`eq:8`), p. 9: a point particle of mass `m` that recoils elastically from a
-particle at rest, along the unit radius vector `e`, gives it the impulse `2 m v cos φ`, twice the
-component of its momentum along `e`. -/
+particle that stays at rest, along the unit radius vector `e`, gives it the impulse `2 m v cos φ`,
+twice the component of its momentum along `e`. -/
 theorem elastic_recoil {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' : Fin 2 → ℝ}
     (he : ∑ c, e c ^ 2 = 1)
     (hv : ∀ c, m * v' c = m * v c - J * e c) (hel : ∑ c, v' c ^ 2 = ∑ c, v c ^ 2) :

@@ -12,7 +12,7 @@ public import Metropolis1953.Defs
 
 Each particle is put at a random position, and the configuration gets the weight `exp (-E / kT)` (p.
 5). For close-packed configurations the weight is very small with high probability; for rigid
-spheres, it is zero except with a probability that is computed here. -/
+spheres, it is zero except with a probability that is bounded here. -/
 
 @[expose] public section
 
@@ -60,18 +60,17 @@ private lemma canonicalAverage_eq_uniform (V : ℝ → ℝ) (kT : ℝ) (F : Conf
     integral_smul_measure, smul_eq_mul]
   rw [mul_div_mul_left _ _ h, canonicalAverage]
 
-/-- The strong law of large numbers for the means of a bounded function over independent random
+/-- The strong law of large numbers for the means of an integrable function over independent random
 points. -/
 private lemma tendsto_mean {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
-    {f : α → ℝ} (hf : Measurable f) {K : ℝ} (hK : ∀ x, |f x| ≤ K) :
+    {f : α → ℝ} (hf : Measurable f) (hfi : Integrable f μ) :
     ∀ᵐ X ∂Measure.infinitePi fun _ : ℕ ↦ μ,
       Tendsto (fun M : ℕ ↦ (∑ j ∈ range M, f (X j)) / M) atTop (𝓝 (∫ x, f x ∂μ)) := by
   have hmp (j : ℕ) := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) j
   have hind : iIndepFun (fun j (X : ℕ → α) ↦ f (X j)) (Measure.infinitePi fun _ : ℕ ↦ μ) :=
     iIndepFun_infinitePi (X := fun _ : ℕ ↦ f) fun _ ↦ hf
   have h := strong_law_ae_real (fun j (X : ℕ → α) ↦ f (X j))
-    (.of_bound (hf.comp (measurable_pi_apply 0)).aestronglyMeasurable K
-      (.of_forall fun X ↦ hK (X 0)))
+    ((hmp 0).integrable_comp_of_integrable hfi)
     (fun i j hij ↦ hind.indepFun hij)
     (fun j ↦ IdentDistrib.comp ⟨(hmp j).measurable.aemeasurable,
       (hmp 0).measurable.aemeasurable, (hmp j).map_eq.trans (hmp 0).map_eq.symm⟩ hf)
@@ -83,15 +82,20 @@ private lemma tendsto_mean {α : Type*} [MeasurableSpace α] (μ : Measure α) [
   simpa only [hint] using h
 
 /-- **The naive method** (`II:naive`), p. 5: the average of `F` over independent random
-configurations with the weights `exp (-E / kT)` tends to the canonical average, for a potential
-bounded from below. -/
-theorem naive_method {V : ℝ → ℝ} (hV : Measurable V) (hbelow : ∃ c, ∀ r, 0 ≤ r → c ≤ V r) {kT : ℝ}
-    (hkT : 0 < kT) {F : Configuration D N L → ℝ} (hF : Measurable F) (hb : ∃ K, ∀ x, |F x| ≤ K) :
+configurations with the weights `exp (-E / kT)` tends to the canonical average, for a potential that
+is bounded from below at bounded distances and a function `F` that has a canonical average. -/
+theorem naive_method {V : ℝ → ℝ} (hV : Measurable V) 
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT)
+    {F : Configuration D N L → ℝ} (hF : Measurable F)
+    (hFi : Integrable fun x : Configuration D N L ↦ F x * Real.exp (-energy V x / kT)) :
     ∀ᵐ X ∂Measure.infinitePi fun _ : ℕ ↦ uniformConfiguration D N L,
       Tendsto (fun M : ℕ ↦ (∑ j ∈ range M, F (X j) * Real.exp (-energy V (X j) / kT)) /
         ∑ j ∈ range M, Real.exp (-energy V (X j) / kT)) atTop (𝓝 (canonicalAverage V kT F)) := by
-  obtain ⟨c, hc⟩ := hbelow
-  obtain ⟨K, hK⟩ := hb
+  obtain ⟨c, hc⟩ := hbelow √(∑ _k : Fin D, (|L| / 2) ^ 2)
+  have hc (a b : Fin D → AddCircle L) : c ≤ V (minDist a b) :=
+    hc ⟨_, ⟨Real.sqrt_nonneg _, Real.sqrt_le_sqrt (sum_le_sum fun k _ ↦ by
+      gcongr
+      exact AddCircle.norm_le_half_period L (Fact.out : 0 < L).ne')⟩, rfl⟩
   have hE := measurable_energy (D := D) (N := N) (L := L) hV
   have hw : Measurable fun x : Configuration D N L ↦ Real.exp (-energy V x / kT) := by fun_prop
   obtain ⟨B, hB⟩ : ∃ B, ∀ x : Configuration D N L, |Real.exp (-energy V x / kT)| ≤ B := by
@@ -99,11 +103,12 @@ theorem naive_method {V : ℝ → ℝ} (hV : Measurable V) (hbelow : ∃ c, ∀ 
     rw [Real.abs_exp]
     refine Real.exp_le_exp.mpr (div_le_div_of_nonneg_right (neg_le_neg ?_) hkT.le)
     exact mul_le_mul_of_nonneg_left
-      (sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ hc _ (Real.sqrt_nonneg _)) (by norm_num)
-  have h₁ := tendsto_mean (uniformConfiguration D N L) (hF.mul hw) (K := K * B) fun x ↦ by
-    rw [Pi.mul_apply, abs_mul]
-    exact mul_le_mul (hK x) (hB x) (abs_nonneg _) ((abs_nonneg _).trans (hK x))
-  have h₂ := tendsto_mean (uniformConfiguration D N L) hw hB
+      (sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ hc _ _) (by norm_num)
+  have h₁ := tendsto_mean (uniformConfiguration D N L) (hF.mul hw) <| by
+    rw [uniformConfiguration, ProbabilityTheory.cond, Measure.restrict_univ]
+    exact hFi.smul_measure (ENNReal.inv_ne_top.mpr volume_univ_ne_zero)
+  have h₂ := tendsto_mean (uniformConfiguration D N L) hw
+    (.of_bound hw.aestronglyMeasurable B (.of_forall hB))
   have hpos : 0 < ∫ x, Real.exp (-energy V x / kT) ∂uniformConfiguration D N L :=
     integral_exp_pos (.of_bound hw.aestronglyMeasurable B (.of_forall hB))
   filter_upwards [h₁, h₂] with X h₁ h₂
@@ -274,7 +279,8 @@ end Excluded
 
 /-- **The naive method is not practical** (`II:naive-impractical`), p. 5, for rigid spheres: a
 random configuration has no overlap with a probability of at most `∏_{i<N} (1 - i π d₀² / 4 L²)`.
-Each sphere excludes the disc of diameter `d₀` around its centre for the centres of the others. -/
+Each sphere excludes the disc of radius `d₀` around its centre for the centres of the others. The
+bound counts the discs of diameter `d₀`, which are disjoint. -/
 theorem noOverlap_le {d₀ : ℝ} (hd : 0 < d₀) (hdL : d₀ ≤ L) :
     (uniformConfiguration 2 N L).real {x | NoOverlap d₀ x} ≤
       ∏ i ∈ range N, max 0 (1 - i * (Real.pi * d₀ ^ 2 / (4 * L ^ 2))) := by

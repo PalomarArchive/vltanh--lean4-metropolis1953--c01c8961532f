@@ -180,4 +180,20 @@ theorem table_pressure :
     pressure_close inv_areaRatio_65 (by norm_num) (by norm_num) (by norm_num),
     pressure_close inv_areaRatio_7 (by norm_num) (by norm_num) (by norm_num)⟩
 
+/-- **The error of the last virial coefficient** (`V:error`), p. 15: for `A / A₀ > 2.5` the possible
+error of 5 per cent in the last term is less than the average statistical error of the calculation,
+3 per cent (p. 13). -/
+theorem last_coefficient_error {a : ℝ} (ha : 2.5 < a) :
+    0.05 * (3.38 * (1 / a) ^ 4) < 0.03 * virialSum (1 / a) := by
+  have h0 : 0 < 1 / a := by positivity
+  have h1 : 1 / a < 0.4 := by
+    rw [div_lt_iff₀ (by linarith)]
+    linarith
+  have h3 : (1 / a) ^ 3 < 0.4 ^ 3 := by gcongr
+  have h4 : (1 / a) ^ 4 = 1 / a * (1 / a) ^ 3 := by ring
+  have h5 : 1 / a * (1 / a) ^ 3 ≤ 1 / a * 0.4 ^ 3 := by gcongr
+  unfold virialSum
+  rw [h4]
+  nlinarith [pow_pos h0 2, pow_pos h0 3, mul_pos h0 (pow_pos h0 3)]
+
 end Metropolis1953
