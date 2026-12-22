@@ -5,9 +5,9 @@ public import Metropolis1953.Calculation.Parameters
 /-! # Section IV: Table I
 
 The columns of Table I (p. 16) that follow from formulas: the ratio `A / A₀` from equation (11), the
-four term virial expansion `X₃` from equation (14), and `P A₀ / N kT = (1 + X₁) A₀ / A` from the
-results `X₁` of the calculation. The numbers are compared with the printed ones; half a unit of the
-last printed digit is the error of rounding. -/
+free volume theory `X₂`, the four term virial expansion `X₃` from equation (14), and
+`P A₀ / N kT = (1 + X₁) A₀ / A` from the results `X₁` of the calculation. The numbers are compared
+with the printed ones; half a unit of the last printed digit is the error of rounding. -/
 
 @[expose] public section
 
@@ -16,6 +16,14 @@ namespace Metropolis1953
 /-- The right side of equation (14) without the last term, for `x = A₀ / A`. -/
 noncomputable def virialSum (x : ℝ) : ℝ :=
   1.813799 * x + 2.57269 * x ^ 2 + 3.179 * x ^ 3 + 3.38 * x ^ 4
+
+/-- `P A / N kT - 1` in the free volume theory, as a function of `a = A / A₀`: the form for discs of
+the equation of W. W. Wood, J. Chem. Phys. 20 (1952) 1334, whose note treats spheres in space and
+has `(p v / kT) - 1 = 1 / (a / r₀ - 1)` for the distance `a` of nearest neighbours and the diameter
+`r₀`. In the plane that ratio is `√(A / A₀)`. The paper cites the note and does not print the form
+for discs. -/
+noncomputable def freeVolume (a : ℝ) : ℝ :=
+  1 / (√a - 1)
 
 /-- Bounds of `A₀ / A`, the reciprocal of the ratio (11)b, from bounds of `2^(ν - 8)`. -/
 private theorem inv_areaRatio_mem {ν ul uh lo hi : ℝ} (hl : ul ≤ 2 ^ (ν - 8))
@@ -114,6 +122,32 @@ private theorem virialSum_close {x lo hi t e : ℝ} (h : x ∈ Set.Icc lo hi)
   rw [abs_lt]
   constructor <;> linarith
 
+private theorem freeVolume_close {ν lo hi t e : ℝ} (h : 1 / areaRatio ν ∈ Set.Icc lo hi)
+    (h0 : 0 < lo) (he : 0 < e) (het : e < t) (hl : (1 + 1 / (t + e)) ^ 2 < 1 / hi)
+    (hh : 1 / lo < (1 + 1 / (t - e)) ^ 2) : |freeVolume (areaRatio ν) - t| < e := by
+  have h1 : areaRatio ν ≤ 1 / lo := by
+    simpa using one_div_le_one_div_of_le h0 h.1
+  have h2 : 1 / hi ≤ areaRatio ν := by
+    simpa using one_div_le_one_div_of_le (h0.trans_le h.1) h.2
+  have hte : 0 < t + e := by linarith
+  have hte' : 0 < t - e := by linarith
+  have h3 : 1 + 1 / (t + e) < √(areaRatio ν) := Real.lt_sqrt_of_sq_lt (hl.trans_le h2)
+  have h4 : √(areaRatio ν) < 1 + 1 / (t - e) :=
+    (Real.sqrt_lt' (by positivity)).2 (h1.trans_lt hh)
+  have h5 : 0 < 1 / (t + e) := by positivity
+  have h6 : 0 < √(areaRatio ν) - 1 := by linarith
+  unfold freeVolume
+  rw [abs_lt]
+  constructor
+  · have : t - e < 1 / (√(areaRatio ν) - 1) := by
+      rw [lt_one_div hte' h6]
+      linarith
+    linarith
+  · have : 1 / (√(areaRatio ν) - 1) < t + e := by
+      rw [one_div_lt h6 hte]
+      linarith
+    linarith
+
 private theorem pressure_close {ν a lo hi t e : ℝ} (h : 1 / areaRatio ν ∈ Set.Icc lo hi)
     (h0 : 0 < a) (hl : t - e < a * lo) (hh : a * hi < t + e) : |a / areaRatio ν - t| < e := by
   have h1 := mul_le_mul_of_nonneg_left h.1 h0.le
@@ -136,6 +170,23 @@ theorem table_areaRatio :
     areaRatio_close inv_areaRatio_625 (by norm_num) (by norm_num) (by norm_num),
     areaRatio_close inv_areaRatio_65 (by norm_num) (by norm_num) (by norm_num),
     areaRatio_close inv_areaRatio_7 (by norm_num) (by norm_num) (by norm_num)⟩
+
+/-- **Table I, the column `X₂`** (`IV:table`), p. 16: the free volume theory. The formula gives
+`47.341` at `ν = 2` and `4.5246` at `ν = 5.5`, where the paper prints `47.35` and `4.53`. -/
+theorem table_freeVolume :
+    |freeVolume (areaRatio 2) - 47.35| < 0.009 ∧ |freeVolume (areaRatio 4) - 13.85| < 0.005 ∧
+    |freeVolume (areaRatio 5) - 6.72| < 0.005 ∧ |freeVolume (areaRatio 5.5) - 4.53| < 0.006 ∧
+    |freeVolume (areaRatio 6) - 2.939| < 0.0005 ∧ |freeVolume (areaRatio 6.25) - 2.323| < 0.0005 ∧
+    |freeVolume (areaRatio 6.5) - 1.802| < 0.0005 ∧
+    |freeVolume (areaRatio 7) - 0.990| < 0.0005 := by
+  refine ⟨freeVolume_close inv_areaRatio_2 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_4 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_5 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_55 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_6 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_625 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_65 ?_ ?_ ?_ ?_ ?_,
+    freeVolume_close inv_areaRatio_7 ?_ ?_ ?_ ?_ ?_⟩ <;> norm_num
 
 /-- **Table I, the column `X₃`** (`IV:table`), p. 16: the four term virial expansion. -/
 theorem table_virial :
@@ -180,9 +231,10 @@ theorem table_pressure :
     pressure_close inv_areaRatio_65 (by norm_num) (by norm_num) (by norm_num),
     pressure_close inv_areaRatio_7 (by norm_num) (by norm_num) (by norm_num)⟩
 
-/-- **The error of the last virial coefficient** (`V:error`), p. 15: for `A / A₀ > 2.5` the possible
-error of 5 per cent in the last term is less than the average statistical error of the calculation,
-3 per cent (p. 13). -/
+/-- **The error of the last virial coefficient** (`V:error`), p. 15: for `A / A₀ > 2.5` an error of
+5 per cent in the last term of (14) is less than 3 per cent of the sum, the average error of the
+calculation (p. 13). The paper says the same of the succeeding terms of the expansion, which is not
+proved here. -/
 theorem last_coefficient_error {a : ℝ} (ha : 2.5 < a) :
     0.05 * (3.38 * (1 / a) ^ 4) < 0.03 * virialSum (1 / a) := by
   have h0 : 0 < 1 / a := by positivity

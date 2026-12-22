@@ -11,8 +11,9 @@ theorem of Clausius, equation (7), is stated for this motion in a square with wa
 pressure is the mean force on the walls per unit of length.
 
 The paper calls `X_i` the force that acts on the particle `i`. With this sign, `∑ X_i · r_i` is
-`-2 E_kin` on the average, and the internal part is `1/2 ∑_{i ≠ j} r_ij F_ij`; in (7), and in the
-sum before (9), both signs are reversed. The equation of state (10) is the same. -/
+`-2 E_kin` on the average, of which the walls contribute `-2 P A` and the internal forces
+`1/2 ∑_{i ≠ j} r_ij F_ij`. The paper prints all of these with the opposite sign, in (7), in the sum
+before (9) and in (9). The equation of state (10) is the same. -/
 
 @[expose] public section
 
@@ -213,15 +214,19 @@ theorem internalVirial_eq (hd : 0 < d₀) (K : ℕ) :
   rw [sum_comm]
   exact sum_congr rfl fun i _ ↦ sum_comm
 
-/-- **Equation (10) for the motion** (`eq:10`), p. 10. If the mean force on each sphere is given by
-equation (8), `∑_j F_ij = m v² π d₀ n` with the mean square `v²` of the velocity, then over a long
-time `P A = E_kin (1 + π d₀² n / 2)`. -/
-theorem equation10 (hd : 0 < d₀) (hℓ : 0 < ℓ) (hT : Tendsto M.time atTop atTop) {P Ekin v2 n : ℝ}
-    (hP : Tendsto M.pressure atTop (𝓝 P)) (hE : Ekin = N * m * v2 / 2)
-    (hkin : Tendsto M.kineticEnergy atTop (𝓝 Ekin))
+/-- **Equation (10) for the motion** (`eq:10`), p. 10, the first equality. The hypothesis `h8` is
+equation (8): over a long time the mean force on each sphere is `∑_j F_ij = m v² π d₀ n`, with the
+mean square `v²` of the velocity. That the number `n` in it is the average density of the other
+particles at the surface of a sphere is the paper's argument on the collisions (`equation8`), which
+is about averages and not about one motion. Then over a long time the pressure tends to a limit
+`P` with `P A = E_kin (1 + π d₀² n / 2)`. In the canonical ensemble `n` is that density, and
+`P A = N kT (1 + π d₀² n / 2)` (`Metropolis1953.equation10`). -/
+theorem equation10 (hd : 0 < d₀) (hℓ : 0 < ℓ) (hT : Tendsto M.time atTop atTop) {Ekin v2 n : ℝ}
+    (hE : Ekin = N * m * v2 / 2) (hkin : Tendsto M.kineticEnergy atTop (𝓝 Ekin))
     (h8 : ∀ i, Tendsto (fun K ↦ ∑ j with j ≠ i, M.meanForce K i j) atTop
       (𝓝 (m * v2 * Real.pi * d₀ * n))) :
-    P * ℓ ^ 2 = Ekin * (1 + Real.pi * d₀ ^ 2 * n / 2) := by
+    Tendsto (fun K ↦ M.pressure K * ℓ ^ 2) atTop
+      (𝓝 (Ekin * (1 + Real.pi * d₀ ^ 2 * n / 2))) := by
   -- the limit of the internal virial, equation (9)
   have h9 : Tendsto M.internalVirial atTop (𝓝 (Ekin * (Real.pi * d₀ ^ 2 * n))) := by
     have h : Tendsto (fun K ↦ 1 / 2 * ∑ i, d₀ * ∑ j with j ≠ i, M.meanForce K i j) atTop
@@ -235,12 +240,12 @@ theorem equation10 (hd : 0 < d₀) (hℓ : 0 < ℓ) (hT : Tendsto M.time atTop a
   -- equation (7) with the two expressions of the virial
   have h7 := M.equation7 hT
   simp only [M.totalVirial_eq hℓ] at h7
-  have hlim : Tendsto (fun K ↦ -(2 * M.pressure K * ℓ ^ 2) + M.internalVirial K +
-      2 * M.kineticEnergy K) atTop
-      (𝓝 (-(2 * P * ℓ ^ 2) + Ekin * (Real.pi * d₀ ^ 2 * n) + 2 * Ekin)) :=
-    (((hP.const_mul 2).mul_const _).neg.add h9).add (hkin.const_mul 2)
-  have := tendsto_nhds_unique h7 hlim
-  linear_combination this / 2
+  have h := ((h9.add (hkin.const_mul 2)).sub h7).div_const 2
+  convert h using 1
+  · ext K
+    ring
+  · congr 1
+    ring
 
 end RigidMotion
 

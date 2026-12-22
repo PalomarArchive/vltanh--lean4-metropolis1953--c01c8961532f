@@ -2,19 +2,22 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
-public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.ProductMeasure
 public import Metropolis1953.Basic.RandomMaps
 public import Metropolis1953.Method.Moves
 
 /-! # Section II: a lower bound for the law of the configurations
 
 After a number of sweeps the law of the configuration has a lower bound that does not depend on the
-configuration at first: Doeblin's condition. In each sweep every particle moves along a shortest
-path to a box of its own, by steps shorter than the maximum displacement, and lands away from the
-others. When all particles are in their boxes, which are far from each other, one more sweep puts
-each of them at a uniform point of its box. The argument is the same for a potential that is bounded
-away from the distance zero and for small rigid spheres: a move that ends at a distance of at least
-`δ` from the other particles is allowed with a probability of at least `c`. -/
+configuration at first: Doeblin's condition. The method is compared with a simpler process, in which
+the particles land in succession at independent uniform points of balls. The centres of the balls of
+a particle are waypoints on a shortest path from its first position to the origin, at small
+distances, so that the moves are shorter than the maximum displacement. A move is allowed with a
+probability of at least `c` when the differences between the new position of the particle and those
+of the others are in a set `G`. This holds for a potential, with the differences for which it is at
+most a constant, and for small rigid spheres, with the distances of at least a diameter. If the
+complement of `G` has a small volume, then all moves of the process are allowed with a probability
+of at least one half, also when the points of the last sweep are given. -/
 
 @[expose] public section
 
@@ -23,13 +26,67 @@ namespace RandomMaps
 open MeasureTheory ProbabilityTheory Filter
 open scoped ENNReal
 
-variable {X U : Type*} [MeasurableSpace X] [MeasurableSpace U] {f : ℕ → X → U → X}
+/-- Independent random variables keep their law when one of them is replaced by an independent one
+with the same law. -/
+theorem measurePreserving_update {ι : Type*} [DecidableEq ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (i : ι) :
+    MeasurePreserving (fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2)
+      ((Measure.infinitePi μ).prod (μ i)) (Measure.infinitePi μ) := by
+  have hm : Measurable fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2 := by
+    refine .of_eval fun j ↦ ?_
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using measurable_snd
+    · simp only [Function.update_of_ne hj]
+      fun_prop
+  refine ⟨hm, Measure.eq_infinitePi μ fun s t ht ↦ ?_⟩
+  rw [Measure.map_apply hm (.pi s.countable_toSet fun j _ ↦ ht j)]
+  by_cases hi : i ∈ s
+  · have h : (fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2) ⁻¹' (s : Set ι).pi t =
+        ((s.erase i : Finset ι) : Set ι).pi t ×ˢ t i := by
+      ext p
+      simp only [Set.mem_preimage, Set.mem_pi, Set.mem_prod, SetLike.mem_coe, Finset.mem_erase]
+      constructor
+      · refine fun h ↦ ⟨fun j hj ↦ ?_, by simpa using h i hi⟩
+        simpa [hj.1] using h j hj.2
+      · rintro ⟨h₁, h₂⟩ j hj
+        rcases eq_or_ne j i with rfl | hj'
+        · simpa using h₂
+        · simpa [hj'] using h₁ j ⟨hj', hj⟩
+    rw [h, Measure.prod_prod, Measure.infinitePi_pi _ fun j _ ↦ ht j, Finset.prod_erase_mul _ _ hi]
+  · have h : (fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2) ⁻¹' (s : Set ι).pi t =
+        (s : Set ι).pi t ×ˢ Set.univ := by
+      ext p
+      simp only [Set.mem_preimage, Set.mem_pi, Set.mem_prod, SetLike.mem_coe, Set.mem_univ,
+        and_true]
+      refine forall₂_congr fun j hj ↦ ?_
+      rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hi)]
+    rw [h, Measure.prod_prod, Measure.infinitePi_pi _ fun j _ ↦ ht j, measure_univ, mul_one]
 
-private lemma measurable_trajectory_right (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2) (x : X)
-    (n : ℕ) : Measurable fun u : ℕ → U ↦ trajectory f x u n :=
-  (measurable_trajectory hf n).comp measurable_prodMk_left
+/-- If an event `E` does not depend on the variable `i`, and an event `T` has a probability of at
+most `η` in this variable, whatever the others are, then the probability of both events is at most
+`η` times the probability of `E`. -/
+theorem measure_inter_le_mul {ι : Type*} [DecidableEq ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (i : ι) {E T : Set (∀ i, α i)} (hE : MeasurableSet E) (hT : MeasurableSet T) {η : ℝ≥0∞}
+    (hEi : ∀ v t, Function.update v i t ∈ E ↔ v ∈ E)
+    (hTi : ∀ v, μ i {t | Function.update v i t ∈ T} ≤ η) :
+    Measure.infinitePi μ (E ∩ T) ≤ η * Measure.infinitePi μ E := by
+  have h := measurePreserving_update μ i
+  rw [← h.measure_preimage (hE.inter hT).nullMeasurableSet,
+    Measure.prod_apply (h.measurable (hE.inter hT)), ← setLIntegral_const,
+    ← lintegral_indicator hE]
+  refine lintegral_mono fun v ↦ ?_
+  have hsub : Prod.mk v ⁻¹' ((fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2) ⁻¹' (E ∩ T)) =
+      {t | v ∈ E ∧ Function.update v i t ∈ T} := by
+    ext t; simp [hEi]
+  rw [hsub]
+  by_cases hv : v ∈ E
+  · simpa only [hv, true_and, Set.indicator_of_mem] using hTi v
+  · simp [hv]
 
-omit [MeasurableSpace X] [MeasurableSpace U] in
+variable {X U V : Type*} {f : ℕ → X → U → X} {g : ℕ → X → V → X}
+
 /-- The first `n` steps use the first `n` random numbers only. -/
 private lemma trajectory_congr (x : X) {u v : ℕ → U} {n : ℕ} (h : ∀ m < n, u m = v m) :
     trajectory f x u n = trajectory f x v n := by
@@ -39,36 +96,12 @@ private lemma trajectory_congr (x : X) {u v : ℕ → U} {n : ℕ} (h : ∀ m < 
     simp only [trajectory]
     rw [ih fun m hm ↦ h m (hm.trans n.lt_succ_self), h n n.lt_succ_self]
 
-variable {ν : Measure U} [IsProbabilityMeasure ν]
+variable [MeasurableSpace X] [MeasurableSpace U] [MeasurableSpace V]
+  {ν : Measure U} [IsProbabilityMeasure ν] {ρ : Measure V} [IsProbabilityMeasure ρ]
 
-/-- The point after `n` steps and the random number of the next step are independent. -/
-theorem map_trajectory_prodMk (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2) (x : X) (n : ℕ) :
-    (Measure.infinitePi fun _ : ℕ ↦ ν).map (fun u ↦ (trajectory f x u n, u n)) =
-      ((Measure.infinitePi fun _ : ℕ ↦ ν).map fun u ↦ trajectory f x u n).prod ν := by
-  obtain ⟨u₀⟩ : Nonempty U := nonempty_of_isProbabilityMeasure ν
-  have hind : IndepFun (fun u : ℕ → U ↦ trajectory f x u n) (fun u ↦ u n)
-      (Measure.infinitePi fun _ : ℕ ↦ ν) := by
-    have h := (iIndepFun_infinitePi (P := fun _ : ℕ ↦ ν) (X := fun _ ↦ id)
-      fun _ ↦ measurable_id).indepFun_finset (Finset.range n) {n} (by simp)
-      fun i ↦ measurable_pi_apply i
-    let e (r : Finset.range n → U) (m : ℕ) : U := if h : m ∈ Finset.range n then r ⟨m, h⟩ else u₀
-    have he : Measurable e := by
-      refine Measurable.of_eval fun m ↦ ?_
-      by_cases hm : m ∈ Finset.range n
-      · simpa only [e, dite_eq_left hm] using measurable_pi_apply _
-      · simpa only [e, dite_eq_right hm] using measurable_const
-    have hev : Measurable fun r : ({n} : Finset ℕ) → U ↦ r ⟨n, Finset.mem_singleton_self n⟩ :=
-      measurable_pi_apply _
-    have h' := h.comp (φ := fun r ↦ trajectory f x (e r) n)
-      (ψ := fun r : ({n} : Finset ℕ) → U ↦ r ⟨n, Finset.mem_singleton_self n⟩)
-      ((measurable_trajectory_right hf x n).comp he) hev
-    convert h' using 1
-    · funext u
-      refine trajectory_congr x fun m hm ↦ ?_
-      simp [e, hm]
-    · rfl
-  rw [hind.map_prod_eq_prod_map_map (measurable_trajectory_right hf x n).aemeasurable
-    (measurable_pi_apply n).aemeasurable, Measure.infinitePi_map_eval]
+private lemma measurable_trajectory_right (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2) (x : X)
+    (n : ℕ) : Measurable fun u : ℕ → U ↦ trajectory f x u n :=
+  (measurable_trajectory hf n).comp measurable_prodMk_left
 
 /-- The law of the point after the step `n`, in terms of its law before the step. -/
 theorem measure_trajectory_succ (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2) (x : X) (n : ℕ)
@@ -76,77 +109,85 @@ theorem measure_trajectory_succ (hf : ∀ n, Measurable fun z : X × U ↦ f n z
     Measure.infinitePi (fun _ : ℕ ↦ ν) {u | trajectory f x u (n + 1) ∈ B} =
       ∫⁻ z, ν {v | f n z v ∈ B}
         ∂(Measure.infinitePi fun _ : ℕ ↦ ν).map fun u ↦ trajectory f x u n := by
-  have hB' : MeasurableSet {z : X × U | f n z.1 z.2 ∈ B} := hf n hB
-  have h := map_trajectory_prodMk (ν := ν) hf x n
-  have h' := congrArg (fun μ ↦ μ {z : X × U | f n z.1 z.2 ∈ B}) h
-  simp only at h'
-  rw [Measure.map_apply ((measurable_trajectory_right hf x n).prodMk (measurable_pi_apply n)) hB',
-    Measure.prod_apply hB'] at h'
-  exact h'
+  have h := measurePreserving_update (fun _ : ℕ ↦ ν) n
+  have hB' : MeasurableSet {u : ℕ → U | trajectory f x u (n + 1) ∈ B} :=
+    measurable_trajectory_right hf x (n + 1) hB
+  have hT : Measurable fun z ↦ ν {v | f n z v ∈ B} := measurable_measure_prodMk_left (hf n hB)
+  rw [lintegral_map hT (measurable_trajectory_right hf x n),
+    ← h.measure_preimage hB'.nullMeasurableSet, Measure.prod_apply (h.measurable hB')]
+  refine lintegral_congr fun u ↦ congrArg ν (Set.ext fun v ↦ ?_)
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, trajectory, Function.update_self]
+  rw [trajectory_congr x fun m hm ↦ Function.update_of_ne hm.ne _ _]
 
-/-- A lower bound `ρ` for the law of the point after `n` steps gives one after `n + 1` steps. -/
-theorem lintegral_le_measure_trajectory_succ (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2)
-    {x : X} {n : ℕ} {ρ : Measure X}
-    (hρ : ρ ≤ (Measure.infinitePi fun _ : ℕ ↦ ν).map fun u ↦ trajectory f x u n) {B : Set X}
-    (hB : MeasurableSet B) :
-    ∫⁻ z, ν {v | f n z v ∈ B} ∂ρ ≤
-      Measure.infinitePi (fun _ : ℕ ↦ ν) {u | trajectory f x u (n + 1) ∈ B} := by
-  rw [measure_trajectory_succ hf x n hB]
-  exact lintegral_mono' hρ le_rfl
-
-/-- If each step carries the points of `S n` into `S (n + 1)` with probability at least `q`, the
-point is in `S n` after `n` steps with probability at least `qⁿ`. -/
-theorem pow_le_measure_trajectory (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2) {S : ℕ → Set X}
-    (hS : ∀ n, MeasurableSet (S n)) {q : ℝ≥0∞}
-    (h : ∀ n, ∀ z ∈ S n, q ≤ ν {v | f n z v ∈ S (n + 1)}) {x : X} (hx : x ∈ S 0) (n : ℕ) :
-    q ^ n ≤ Measure.infinitePi (fun _ : ℕ ↦ ν) {u | trajectory f x u n ∈ S n} := by
-  induction n with
-  | zero => simp [trajectory, hx]
+/-- **Comparison of two iterations of random maps.** If each step of the maps `f` has at least `κ`
+times the law of the step of the maps `g`, restricted to the steps in `S`, then `n` steps of the
+maps `f` have at least `κⁿ` times the law of `n` steps of the maps `g`, restricted to the
+trajectories with all their steps in `S`. The bound for the steps is needed at the points of a set
+`A` that the maps `f` preserve. -/
+theorem pow_mul_le_measure_trajectory (hf : ∀ n, Measurable fun z : X × U ↦ f n z.1 z.2)
+    (hg : ∀ n, Measurable fun z : X × V ↦ g n z.1 z.2) {S : ℕ → Set (X × V)}
+    (hS : ∀ n, MeasurableSet (S n)) {A : Set X} (hA : MeasurableSet A)
+    (hinv : ∀ n, ∀ x ∈ A, ∀ u, f n x u ∈ A) {κ : ℝ≥0∞}
+    (h : ∀ n, ∀ y ∈ A, ∀ B, MeasurableSet B →
+      κ * ρ {v | (y, v) ∈ S n ∧ g n y v ∈ B} ≤ ν {u | f n y u ∈ B})
+    {x : X} (hx : x ∈ A) (n : ℕ) {B : Set X} (hB : MeasurableSet B) :
+    κ ^ n * Measure.infinitePi (fun _ : ℕ ↦ ρ)
+        {v | (∀ m < n, (trajectory g x v m, v m) ∈ S m) ∧ trajectory g x v n ∈ B} ≤
+      Measure.infinitePi (fun _ : ℕ ↦ ν) {u | trajectory f x u n ∈ B} := by
+  have hgm (n : ℕ) : Measurable fun v : ℕ → V ↦ trajectory g x v n :=
+    measurable_trajectory_right hg x n
+  have hQ (n : ℕ) : MeasurableSet {v : ℕ → V | ∀ m < n, (trajectory g x v m, v m) ∈ S m} := by
+    simp only [Set.ofPred_forall]
+    exact .iInter fun m ↦ .iInter fun _ ↦ (hgm m).prodMk (measurable_pi_apply m) (hS m)
+  induction n generalizing B with
+  | zero =>
+    simp only [Nat.not_lt_zero, IsEmpty.forall_iff, implies_true, true_and, trajectory, pow_zero,
+      one_mul]
+    by_cases hxB : x ∈ B <;> simp [hxB]
   | succ n ih =>
-    rw [measure_trajectory_succ hf x n (hS (n + 1)), pow_succ']
-    calc q * q ^ n
-        ≤ q * (Measure.infinitePi fun _ : ℕ ↦ ν).map (fun u ↦ trajectory f x u n) (S n) := by
-          rw [Measure.map_apply (measurable_trajectory_right hf x n) (hS n)]
-          gcongr
-          exact ih
-      _ = ∫⁻ _ in S n, q ∂(Measure.infinitePi fun _ : ℕ ↦ ν).map fun u ↦ trajectory f x u n := by
-          rw [setLIntegral_const]
-      _ ≤ _ := (setLIntegral_mono' (hS n) (h n)).trans (setLIntegral_le_lintegral _ _)
-
-/-- A point with independent coordinates keeps its law when a coordinate is replaced by an
-independent one with the same law. -/
-theorem measurePreserving_update {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (i : ι) :
-    MeasurePreserving (fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2)
-      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) := by
-  have hm : Measurable fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2 := by
-    refine .of_eval fun j ↦ ?_
-    rcases eq_or_ne j i with rfl | hj
-    · simpa using measurable_snd
-    · simp only [Function.update_of_ne hj]
-      fun_prop
-  refine ⟨hm, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
-  rw [Measure.map_apply hm (.univ_pi hs)]
-  have h : (fun p : (∀ i, α i) × α i ↦ Function.update p.1 i p.2) ⁻¹' Set.univ.pi s =
-      Set.univ.pi (Function.update s i Set.univ) ×ˢ s i := by
-    ext p
-    simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, true_imp_iff, Set.mem_prod]
-    constructor
-    · refine fun h ↦ ⟨fun j ↦ ?_, by simpa using h i⟩
-      rcases eq_or_ne j i with rfl | hj
-      · simp
-      · simpa [hj] using h j
-    · rintro ⟨h₁, h₂⟩ j
-      rcases eq_or_ne j i with rfl | hj
-      · simpa using h₂
-      · simpa [hj] using h₁ j
-  rw [h, Measure.prod_prod, Measure.pi_pi, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase _ (fun j ↦ μ j (s j)) (Finset.mem_univ i), Function.update_self,
-    measure_univ, one_mul, mul_comm]
-  congr 1
-  refine Finset.prod_congr rfl fun j hj ↦ ?_
-  rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+    set Q := {v : ℕ → V | ∀ m < n, (trajectory g x v m, v m) ∈ S m} with hQdef
+    set μ := ((Measure.infinitePi fun _ : ℕ ↦ ρ).restrict Q).map fun v ↦ trajectory g x v n
+    -- The bound after `n` steps.
+    have hle : κ ^ n • μ ≤ (Measure.infinitePi fun _ : ℕ ↦ ν).map fun u ↦ trajectory f x u n := by
+      refine Measure.le_iff.2 fun C hC ↦ ?_
+      rw [smul_apply, Measure.map_apply (hgm n) hC, Measure.restrict_apply (hgm n hC),
+        Measure.map_apply (measurable_trajectory_right hf x n) hC, Set.inter_comm]
+      exact ih hC
+    have hμA : ∀ᵐ y ∂κ ^ n • μ, y ∈ A := by
+      refine ae_mono hle ?_
+      exact (ae_map_iff (measurable_trajectory_right hf x n).aemeasurable hA).2
+        (.of_forall fun u ↦ trajectory_mem hinv hx u n)
+    have hT : MeasurableSet {z : X × V | z ∈ S n ∧ g n z.1 z.2 ∈ B} := (hS n).inter (hg n hB)
+    have hTm : Measurable fun y ↦ ρ {v | (y, v) ∈ S n ∧ g n y v ∈ B} :=
+      measurable_measure_prodMk_left hT
+    rw [measure_trajectory_succ hf x n hB]
+    refine le_trans ?_ (lintegral_mono' hle le_rfl)
+    refine le_trans (le_of_eq ?_) (lintegral_mono_ae (hμA.mono fun y hy ↦ h n y hy B hB))
+    rw [lintegral_const_mul _ hTm, lintegral_smul_measure, lintegral_map hTm (hgm n), smul_eq_mul,
+      ← mul_assoc, ← pow_succ', ← lintegral_indicator (hQ n)]
+    congr 1
+    have hup := measurePreserving_update (fun _ : ℕ ↦ ρ) n
+    have hE : MeasurableSet {v : ℕ → V | (∀ m < n + 1, (trajectory g x v m, v m) ∈ S m) ∧
+        trajectory g x v (n + 1) ∈ B} := (hQ (n + 1)).inter (hgm (n + 1) hB)
+    rw [← hup.measure_preimage hE.nullMeasurableSet, Measure.prod_apply (hup.measurable hE)]
+    refine lintegral_congr fun v ↦ ?_
+    have hv (m : ℕ) (hm : m ≤ n) (t : V) :
+        trajectory g x (Function.update v n t) m = trajectory g x v m :=
+      trajectory_congr x fun l hl ↦ Function.update_of_ne (hl.trans_le hm).ne _ _
+    have hset (t : V) : t ∈ Prod.mk v ⁻¹' ((fun p : (ℕ → V) × V ↦ Function.update p.1 n p.2) ⁻¹'
+        {v | (∀ m < n + 1, (trajectory g x v m, v m) ∈ S m) ∧ trajectory g x v (n + 1) ∈ B}) ↔
+        v ∈ Q ∧ (trajectory g x v n, t) ∈ S n ∧ g n (trajectory g x v n) t ∈ B := by
+      simp only [Set.mem_preimage, Set.mem_ofPred_eq, trajectory, Function.update_self,
+        hv n le_rfl, Nat.forall_lt_succ_right, hQdef, and_assoc]
+      refine and_congr_left fun _ ↦ forall₂_congr fun m hm ↦ ?_
+      rw [hv m hm.le, Function.update_of_ne hm.ne]
+    by_cases hvQ : v ∈ Q
+    · rw [Set.indicator_of_mem hvQ]
+      refine congrArg ρ (Set.ext fun t ↦ ?_)
+      rw [hset t, and_iff_right hvQ]
+      rfl
+    · rw [Set.indicator_of_notMem hvQ]
+      refine (measure_mono_null (fun t ht ↦ hvQ ((hset t).1 ht).1) measure_empty)
 
 end RandomMaps
 
@@ -156,39 +197,6 @@ open MeasureTheory ProbabilityTheory Filter RandomMaps
 open scoped ENNReal
 
 variable {D N : ℕ} {L : ℝ}
-
-/-- The distance of two particles is at least the largest distance of their coordinates. -/
-private lemma norm_sub_le_minDist (a b : Fin D → AddCircle L) : ‖a - b‖ ≤ minDist a b := by
-  refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun k ↦ ?_
-  refine Real.le_sqrt_of_sq_le ?_
-  exact Finset.single_le_sum (f := fun k ↦ ‖a k - b k‖ ^ 2) (fun _ _ ↦ sq_nonneg _)
-    (Finset.mem_univ k)
-
-/-- The distance of two particles is a measurable function of their positions. -/
-theorem measurable_minDist {Ω : Type*} [MeasurableSpace Ω] {a b : Ω → Fin D → AddCircle L}
-    (ha : Measurable a) (hb : Measurable b) : Measurable fun ω ↦ minDist (a ω) (b ω) := by
-  unfold minDist
-  fun_prop
-
-/-- The energy is a measurable function of the configuration. -/
-theorem measurable_energy {V : ℝ → ℝ} (hV : Measurable V) :
-    Measurable (energy V : Configuration D N L → ℝ) :=
-  .const_mul (Finset.measurable_fun_sum _ fun i _ ↦ Finset.measurable_fun_sum _ fun j _ ↦
-    hV.comp (measurable_minDist (measurable_pi_apply i) (measurable_pi_apply j))) _
-
-/-- The displaced configuration is a measurable function of the configuration and the random
-numbers. -/
-theorem measurable_displaced (α : ℝ) (i : Fin N) :
-    Measurable fun z : Configuration D N L × ((Fin D → ℝ) × ℝ) ↦ displaced α i z.1 z.2.1 := by
-  refine .of_eval fun j ↦ ?_
-  rcases eq_or_ne j i with rfl | hj
-  · simp only [displaced, Function.update_self]
-    refine .of_eval fun k ↦ ?_
-    have h : Measurable fun z : Configuration D N L × ((Fin D → ℝ) × ℝ) ↦
-        ((α * z.2.1 k : ℝ) : AddCircle L) := AddCircle.measurable_mk'.comp (by fun_prop)
-    exact Measurable.add (by fun_prop) h
-  · simp only [displaced, Function.update_of_ne hj]
-    fun_prop
 
 /-- From each point to each other point there is a sequence of waypoints on a shortest path, at
 small distances, whose length does not depend on the points. -/
@@ -220,45 +228,34 @@ private lemma exists_waypoints (hL : 0 < L) (D : ℕ) {ε : ℝ} (hε : 0 < ε) 
       _ ≤ L / K := by rw [abs_div, abs_of_pos hK0]; gcongr; exact hsL k
       _ ≤ ε := by rw [div_le_iff₀ hK0]; rw [div_lt_iff₀ hε] at hK; linarith
 
-/-- Centres of boxes for the particles, at distances of at least `L / N`. -/
-private lemma exists_centres (hL : 0 < L) (hD : 0 < D) (N : ℕ) [NeZero N] :
-    ∃ c : Fin N → Fin D → AddCircle L, ∀ i j, i ≠ j → L / N ≤ ‖c i - c j‖ := by
-  have hN : (0 : ℝ) < N := by exact_mod_cast NeZero.pos N
-  refine ⟨fun i _ ↦ ((i : ℕ) * (L / N) : ℝ), fun i j hij ↦ ?_⟩
-  refine le_trans ?_ (norm_le_pi_norm _ (⟨0, hD⟩ : Fin D))
-  simp only [Pi.sub_apply, ← AddCircle.coe_sub]
-  rw [AddCircle.norm_eq]
-  set r := round (L⁻¹ * ((i : ℕ) * (L / N) - (j : ℕ) * (L / N)))
-  have h : ((i : ℕ) * (L / N) - (j : ℕ) * (L / N) - r * L : ℝ) =
-      ((i : ℤ) - (j : ℤ) - r * N : ℤ) * (L / N) := by
-    push_cast; field_simp
-  have h' : (i : ℤ) - (j : ℤ) - r * N ≠ 0 := by
-    intro h0
-    have hi := i.2
-    have hj := j.2
-    have hij' : (i : ℕ) ≠ j := fun h ↦ hij (Fin.ext h)
-    have hr : r = 0 := by
-      by_contra hr
-      have : (N : ℤ) ≤ |r * N| := by
-        rw [abs_mul, Nat.abs_cast]
-        exact le_mul_of_one_le_left (by positivity) (Int.one_le_abs hr)
-      rw [le_abs] at this
-      omega
-    rw [hr] at h0
-    omega
-  rw [h, abs_mul, abs_of_pos (div_pos hL hN)]
-  refine le_mul_of_one_le_left (div_pos hL hN).le ?_
-  exact_mod_cast Int.one_le_abs h'
+/-- The number of moves that the particle `j` has made after `n` moves. -/
+private def moved (N : ℕ) (j : Fin N) (n : ℕ) : ℕ := (n + (N - 1 - j)) / N
 
-/-- The random numbers of a move have a probability law. -/
-instance isProbabilityMeasure_moveNumbers (D : ℕ) :
-    IsProbabilityMeasure (moveNumbers D) := by
-  have h₁ : IsProbabilityMeasure (volume[|Set.Ioo (-1 : ℝ) 1]) :=
-    cond_isProbabilityMeasure_of_finite (by simp) (by simp)
-  have h₂ : IsProbabilityMeasure (volume[|Set.Ioo (0 : ℝ) 1]) :=
-    cond_isProbabilityMeasure_of_finite (by simp) (by simp)
-  unfold moveNumbers
-  infer_instance
+private lemma moved_zero (j : Fin N) : moved N j 0 = 0 := by
+  have := j.2
+  exact Nat.div_eq_of_lt (by omega)
+
+private lemma moved_succ [NeZero N] (j : Fin N) (n : ℕ) :
+    moved N j (n + 1) = moved N j n + if j = Fin.ofNat N n then 1 else 0 := by
+  have hj := j.2
+  have h : n + 1 + (N - 1 - j) = n + (N - 1 - j) + 1 := by omega
+  rw [moved, moved, h, Nat.succ_div]
+  congr 1
+  refine if_congr ?_ rfl rfl
+  rw [Fin.ext_iff, Fin.val_ofNat]
+  have h' : n + (N - 1 - j) + 1 = n + (N - j) := by omega
+  rw [h']
+  constructor
+  · intro h
+    have h₁ : n + (N - j) + j ≡ 0 + j [MOD N] := (Nat.modEq_zero_iff_dvd.2 h).add_right _
+    rw [show n + (N - (j : ℕ)) + j = n + N by omega, zero_add] at h₁
+    have h₂ : n % N = j % N := by simpa [Nat.ModEq] using h₁
+    rw [h₂, Nat.mod_eq_of_lt hj]
+  · intro h
+    have h₁ : n + (N - j) ≡ j + (N - j) [MOD N] :=
+      Nat.ModEq.add_right _ (by rw [Nat.ModEq, Nat.mod_eq_of_lt hj, ← h])
+    rw [show (j : ℕ) + (N - j) = N by omega] at h₁
+    exact Nat.modEq_zero_iff_dvd.1 (h₁.trans (by simp [Nat.ModEq]))
 
 /-- The random number of the game of chance is less than `c` with probability `c`, whatever the
 displacement is. -/
@@ -327,409 +324,442 @@ private lemma volume_le_moveNumbers {α : ℝ} (hα : 0 < α) (a : Fin D → Add
         rw [← h3]
         congr 1
 
-/-- The volume of a box of side `2 β`. -/
-private lemma volume_box {β : ℝ} (hβ : 0 ≤ β) (hβL : 2 * β ≤ L) (w : Fin D → AddCircle L) :
-    volume (Metric.closedBall w β) = ENNReal.ofReal (2 * β) ^ D := by
-  rw [volume_pi_closedBall _ hβ]
-  simp only [AddCircle.volume_closedBall, min_eq_right hβL, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin]
-
-/-- The points of the box of side `2 β` around `w` at a distance of at least `δ` from the particles
-other than `i`. -/
-private noncomputable def landing (β δ : ℝ) (i : Fin N) (x : Configuration D N L)
-    (w : Fin D → AddCircle L) : Set (Fin D → AddCircle L) :=
-  Metric.closedBall w β ∩ {y | ∀ j, j ≠ i → δ ≤ minDist y (x j)}
-
-omit [Fact (0 < L)] in
-private lemma measurableSet_landing (β δ : ℝ) (i : Fin N) (x : Configuration D N L)
-    (w : Fin D → AddCircle L) : MeasurableSet (landing β δ i x w) := by
-  refine Metric.isClosed_closedBall.measurableSet.inter ?_
-  have h : {y : Fin D → AddCircle L | ∀ j, j ≠ i → δ ≤ minDist y (x j)} =
-      ⋂ j, ⋂ (_ : j ≠ i), {y | δ ≤ minDist y (x j)} := by
-    ext y; simp
-  rw [h]
-  exact .iInter fun j ↦ .iInter fun _ ↦
-    measurableSet_le measurable_const (measurable_minDist measurable_id measurable_const)
-
-/-- The particles other than `i` take at most half of the box. -/
-private lemma volume_landing [NeZero N] (hD : 0 < D) {β : ℝ} (hβ : 0 < β) (hβL : 2 * β ≤ L)
-    (i : Fin N) (x : Configuration D N L) (w : Fin D → AddCircle L) :
-    ENNReal.ofReal ((2 * β) ^ D / 2) ≤ volume (landing β (β / (2 * N)) i x w) := by
-  have hN : (1 : ℝ) ≤ N := by exact_mod_cast NeZero.pos N
-  have hδ : 0 < β / (2 * N) := by positivity
-  have hδβ : β / (2 * N) ≤ β := div_le_self hβ.le (by linarith)
-  have hsub : Metric.closedBall w β ⊆
-      landing β (β / (2 * N)) i x w ∪ ⋃ j, Metric.closedBall (x j) (β / (2 * N)) := by
-    intro y hy
-    by_cases h : ∀ j, j ≠ i → β / (2 * N) ≤ minDist y (x j)
-    · exact .inl ⟨hy, h⟩
-    · push Not at h
-      obtain ⟨j, -, hj⟩ := h
-      refine .inr (Set.mem_iUnion.2 ⟨j, ?_⟩)
-      rw [mem_closedBall_iff_norm]
-      exact (norm_sub_le_minDist _ _).trans hj.le
-  have h1 := (measure_mono hsub).trans ((measure_union_le _ _).trans
-    (add_le_add le_rfl (measure_iUnion_fintype_le (volume : Measure (Fin D → AddCircle L)) _)))
-  simp only [volume_box hβ.le hβL, volume_box hδ.le (by linarith : 2 * (β / (2 * N)) ≤ L),
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h1
-  have h2 : (N : ℝ≥0∞) * ENNReal.ofReal (2 * (β / (2 * N))) ^ D ≤
-      ENNReal.ofReal ((2 * β) ^ D / 2) := by
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h3 : (2 * (β / (2 * N)) : ℝ) = 2 * β * (1 / (2 * N)) := by ring
-    have h4 : (1 / (2 * N) : ℝ) ^ D ≤ 1 / (2 * N) :=
-      pow_le_of_le_one (by positivity) (by rw [div_le_one (by positivity)]; linarith) hD.ne'
-    rw [h3, mul_pow]
-    calc (N : ℝ) * ((2 * β) ^ D * (1 / (2 * N)) ^ D)
-        ≤ N * ((2 * β) ^ D * (1 / (2 * N))) := by gcongr
-      _ = (2 * β) ^ D / 2 := by field_simp
-  have h5 : ENNReal.ofReal (2 * β) ^ D =
-      ENNReal.ofReal ((2 * β) ^ D / 2) + ENNReal.ofReal ((2 * β) ^ D / 2) := by
-    rw [← ENNReal.ofReal_add (by positivity) (by positivity), add_halves,
-      ENNReal.ofReal_pow (by positivity)]
-  rw [h5] at h1
-  exact ENNReal.le_of_add_le_add_right ENNReal.ofReal_ne_top (h1.trans (add_le_add le_rfl h2))
-
-/-- The number of moves that the particle `j` has made after `n` moves. -/
-private def moved (N : ℕ) (j : Fin N) (n : ℕ) : ℕ := (n + (N - 1 - j)) / N
-
-private lemma moved_zero (j : Fin N) : moved N j 0 = 0 := by
-  have := j.2
-  exact Nat.div_eq_of_lt (by omega)
-
-private lemma moved_mul (j : Fin N) (K : ℕ) : moved N j (K * N) = K := by
-  have := j.2
-  rw [moved, add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt (by omega), zero_add]
-
-private lemma moved_succ [NeZero N] (j : Fin N) (n : ℕ) :
-    moved N j (n + 1) = moved N j n + if j = Fin.ofNat N n then 1 else 0 := by
-  have hj := j.2
-  have h : n + 1 + (N - 1 - j) = n + (N - 1 - j) + 1 := by omega
-  rw [moved, moved, h, Nat.succ_div]
-  congr 1
-  refine if_congr ?_ rfl rfl
-  rw [Fin.ext_iff, Fin.val_ofNat]
-  have h' : n + (N - 1 - j) + 1 = n + (N - j) := by omega
-  rw [h']
-  constructor
-  · intro h
-    have h₁ : n + (N - j) + j ≡ 0 + j [MOD N] := (Nat.modEq_zero_iff_dvd.2 h).add_right _
-    rw [show n + (N - (j : ℕ)) + j = n + N by omega, zero_add] at h₁
-    have h₂ : n % N = j % N := by simpa [Nat.ModEq] using h₁
-    rw [h₂, Nat.mod_eq_of_lt hj]
-  · intro h
-    have h₁ : n + (N - j) ≡ j + (N - j) [MOD N] :=
-      Nat.ModEq.add_right _ (by rw [Nat.ModEq, Nat.mod_eq_of_lt hj, ← h])
-    rw [show (j : ℕ) + (N - j) = N by omega] at h₁
-    exact Nat.modEq_zero_iff_dvd.1 (h₁.trans (by simp [Nat.ModEq]))
-
-omit [Fact (0 < L)] in
-private lemma measurableSet_boxes (β : ℝ) (b : Configuration D N L) :
-    MeasurableSet {z : Configuration D N L | ∀ j, ‖z j - b j‖ ≤ β} := by
-  have h : {z : Configuration D N L | ∀ j, ‖z j - b j‖ ≤ β} =
-      Set.univ.pi fun j ↦ Metric.closedBall (b j) β := by
-    ext z; simp [dist_eq_norm]
-  rw [h]
-  exact .univ_pi fun _ ↦ measurableSet_closedBall
-
-omit [Fact (0 < L)] in
-/-- Points of the boxes of two particles are far from each other. -/
-private lemma le_minDist_of_boxes [NeZero N] {β : ℝ} (hβ : 0 ≤ β) (hβN : β ≤ L / (4 * N))
-    {b₁ b₂ y z : Fin D → AddCircle L} (hb : L / N ≤ ‖b₁ - b₂‖) (hy : ‖y - b₁‖ ≤ β)
-    (hz : ‖z - b₂‖ ≤ β) : β / (2 * N) ≤ minDist y z := by
-  have hN : (1 : ℝ) ≤ N := by exact_mod_cast NeZero.pos N
-  have h1 : β / (2 * N) ≤ β := div_le_self hβ (by linarith)
-  have h2 : L / (4 * N) = L / N / 4 := by rw [div_div, mul_comm]
-  have h3 : ‖b₁ - b₂‖ ≤ ‖b₁ - y‖ + ‖y - z‖ + ‖z - b₂‖ := by
-    calc _ = ‖(b₁ - y) + (y - z) + (z - b₂)‖ := by congr 1; abel
-      _ ≤ _ := norm_add₃_le
-  rw [norm_sub_rev b₁ y] at h3
-  exact le_trans (by linarith) (norm_sub_le_minDist y z)
-
-/-- The law of independent particles, each of them uniform in the box of side `2 β` around `b j`. -/
-private noncomputable def boxLaw (β : ℝ) (b : Configuration D N L) :
-    Measure (Configuration D N L) :=
-  Measure.pi fun j ↦ volume[|Metric.closedBall (b j) β]
-
-private lemma isProbabilityMeasure_box {β : ℝ} (hβ : 0 < β) (hβL : 2 * β ≤ L)
-    (b : Fin D → AddCircle L) : IsProbabilityMeasure (volume[|Metric.closedBall b β]) := by
-  refine cond_isProbabilityMeasure_of_finite ?_ ?_ <;> rw [volume_box hβ.le hβL]
-  · exact pow_ne_zero _ (by simpa using hβ)
-  · exact ENNReal.pow_ne_top ENNReal.ofReal_ne_top
-
-/-- The configuration `x` with the first `k` particles at their places in `y`. -/
-private def mix (k : ℕ) (x y : Configuration D N L) : Configuration D N L :=
-  fun j ↦ if (j : ℕ) < k then y j else x j
-
-omit [Fact (0 < L)] in
-private lemma measurable_mix (k : ℕ) :
-    Measurable fun p : Configuration D N L × Configuration D N L ↦ mix k p.1 p.2 := by
-  refine .of_eval fun j ↦ ?_
-  by_cases h : (j : ℕ) < k
-  · simp only [mix, h, ite_true]; fun_prop
-  · simp only [mix, h, ite_false]; fun_prop
-
-omit [Fact (0 < L)] in
-private lemma mix_succ_update {k : ℕ} (hk : k < N) (x y : Configuration D N L)
-    (v : Fin D → AddCircle L) :
-    mix (k + 1) x (Function.update y ⟨k, hk⟩ v) = Function.update (mix k x y) ⟨k, hk⟩ v := by
-  funext j
-  rcases eq_or_ne j ⟨k, hk⟩ with rfl | hj
-  · simp [mix]
-  · have hj' : (j : ℕ) ≠ k := fun h ↦ hj (Fin.ext h)
-    have h : (j : ℕ) < k + 1 ↔ (j : ℕ) < k := by omega
-    simp only [mix, Function.update_of_ne hj, h]
-
-section Law
-
-variable [NeZero N] {α δ c β : ℝ} {A : Set (Configuration D N L)}
-  {f : ℕ → Configuration D N L → (Fin D → ℝ) × ℝ → Configuration D N L}
-
-/-- **One move.** The lower bound for the probability that the particle lands in a part of the set
-`T`, whose points are far from the other particles. -/
-private lemma volume_le_step (hα : 0 < α) (hc1 : c ≤ 1)
-    (hacc : ∀ n, ∀ x ∈ A, ∀ u, u.2 < c →
-      (∀ j, j ≠ Fin.ofNat N n →
-        δ ≤ minDist (displaced α (Fin.ofNat N n) x u.1 (Fin.ofNat N n)) (x j)) →
-      f n x u = displaced α (Fin.ofNat N n) x u.1)
-    {n : ℕ} {x : Configuration D N L} (hx : x ∈ A) {T : Set (Fin D → AddCircle L)}
-    (hT : MeasurableSet T) (hTα : ∀ y ∈ T, ‖y - x (Fin.ofNat N n)‖ < α)
-    (hTδ : ∀ y ∈ T, ∀ j, j ≠ Fin.ofNat N n → δ ≤ minDist y (x j))
+/-- The displacement of a particle has at least the uniform law on the points at a distance less
+than `α`, times a constant. The move is made when the random number of the game of chance is less
+than `c` and the differences between the new position and those of the other particles are in
+`G`. -/
+private lemma volume_le_step {α c : ℝ} (hα : 0 < α) (hc1 : c ≤ 1) {G : Set (Fin D → AddCircle L)}
+    (hG : MeasurableSet G) {i : Fin N} {x : Configuration D N L}
+    {g : (Fin D → ℝ) × ℝ → Configuration D N L}
+    (hacc : ∀ u, u.2 < c → (∀ j, j ≠ i → displaced α i x u.1 i - x j ∈ G) →
+      g u = displaced α i x u.1)
     {B : Set (Configuration D N L)} (hB : MeasurableSet B) :
     ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹ *
-        volume (T ∩ {y | Function.update x (Fin.ofNat N n) y ∈ B}) ≤
-      moveNumbers D {u | f n x u ∈ B} := by
-  set i := Fin.ofNat N n
-  have hup : Measurable fun y ↦ Function.update x i y := measurable_update x
-  have h := volume_le_moveNumbers hα (x i) (hT.inter (hup hB)) fun y hy k ↦
-    (norm_le_pi_norm (y - x i) k).trans_lt (hTα y hy.1)
+        volume {y | (‖y - x i‖ < α ∧ ∀ j, j ≠ i → y - x j ∈ G) ∧ Function.update x i y ∈ B} ≤
+      moveNumbers D {u | g u ∈ B} := by
+  set T := {y | (‖y - x i‖ < α ∧ ∀ j, j ≠ i → y - x j ∈ G) ∧ Function.update x i y ∈ B} with hTdef
+  have hT : MeasurableSet T := by
+    have h₁ : MeasurableSet {y : Fin D → AddCircle L | ‖y - x i‖ < α} :=
+      measurableSet_lt (by fun_prop) measurable_const
+    have h₂ : MeasurableSet {y : Fin D → AddCircle L | ∀ j, j ≠ i → y - x j ∈ G} := by
+      simp only [Set.ofPred_forall]
+      exact .iInter fun j ↦ .iInter fun _ ↦ (measurable_id.sub_const (x j)) hG
+    exact (h₁.inter h₂).inter (measurable_update x hB)
+  have h := volume_le_moveNumbers hα (x i) hT fun y hy k ↦
+    (norm_le_pi_norm (y - x i) k).trans_lt hy.1.1
   rw [mul_assoc]
   refine (mul_le_mul_right h _).trans ?_
-  refine (moveNumbers_inter hc1 {ξ : Fin D → ℝ | (fun k ↦ x i k + (α * ξ k : ℝ)) ∈
-    T ∩ {y | Function.update x i y ∈ B}}).ge.trans (measure_mono ?_)
-  rintro u ⟨huc, huT, huB⟩
-  have hu : f n x u = displaced α i x u.1 := by
-    refine hacc n x hx u huc fun j hj ↦ ?_
-    have := hTδ _ huT j hj
-    simpa only [displaced, Function.update_self] using this
-  change f n x u ∈ B
-  rw [hu]
+  refine (moveNumbers_inter hc1 {ξ : Fin D → ℝ | (fun k ↦ x i k + (α * ξ k : ℝ)) ∈ T}).ge.trans
+    (measure_mono ?_)
+  rintro u ⟨huc, hu, huB⟩
+  have h : g u = displaced α i x u.1 := by
+    refine hacc u huc fun j hj ↦ ?_
+    simpa only [displaced, Function.update_self] using hu.2 j hj
+  change g u ∈ B
+  rw [h]
   exact huB
 
-/-- **The travel to the boxes.** In each sweep every particle lands in the box around its next
-waypoint, away from the other particles. -/
-private lemma travel (hD : 0 < D) (hα : 0 < α) (hβ : 0 < β) (hβα : β ≤ α / 4) (hβL : 2 * β ≤ L)
-    (hc1 : c ≤ 1) (hA : MeasurableSet A) (hf : ∀ n, Measurable fun z : _ × _ ↦ f n z.1 z.2)
-    (hinv : ∀ n, ∀ x ∈ A, ∀ u, f n x u ∈ A)
-    (hacc : ∀ n, ∀ x ∈ A, ∀ u, u.2 < c →
-      (∀ j, j ≠ Fin.ofNat N n →
-        β / (2 * N) ≤ minDist (displaced α (Fin.ofNat N n) x u.1 (Fin.ofNat N n)) (x j)) →
-      f n x u = displaced α (Fin.ofNat N n) x u.1)
-    {x : Configuration D N L} (hx : x ∈ A) {w : Fin N → ℕ → Fin D → AddCircle L}
-    (hw0 : ∀ j, w j 0 = x j) (hw : ∀ j m, ‖w j (m + 1) - w j m‖ ≤ α / 4) (K : ℕ) :
-    (ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹ *
-        ENNReal.ofReal ((2 * β) ^ D / 2)) ^ (K * N) ≤
-      Measure.infinitePi (fun _ : ℕ ↦ moveNumbers D)
-        {u | trajectory f x u (K * N) ∈ A ∩ {z | ∀ j, ‖z j - w j K‖ ≤ β}} := by
-  have h := pow_le_measure_trajectory (ν := moveNumbers D) hf
-    (S := fun n ↦ A ∩ {z | ∀ j, ‖z j - w j (moved N j n)‖ ≤ β})
-    (fun n ↦ hA.inter (measurableSet_boxes β _))
-    (q := ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹ * ENNReal.ofReal ((2 * β) ^ D / 2))
-    (fun n z hz ↦ ?_) (x := x) ⟨hx, fun j ↦ by simp [moved_zero, hw0, hβ.le]⟩ (K * N)
-  · simpa only [moved_mul] using h
-  · set i := Fin.ofNat N n
-    set T := landing β (β / (2 * N)) i z (w i (moved N i n + 1))
-    have hT := volume_le_step hα hc1 hacc hz.1 (measurableSet_landing β (β / (2 * N)) i z
-      (w i (moved N i n + 1))) (fun y hy ↦ ?_) (fun y hy ↦ hy.2)
-      (measurableSet_boxes β fun j ↦ w j (moved N j (n + 1)))
-    · have h1 : T ∩ {y | Function.update z i y ∈
-          {z : Configuration D N L | ∀ j, ‖z j - w j (moved N j (n + 1))‖ ≤ β}} = T := by
-        refine Set.inter_eq_left.2 fun y hy j ↦ ?_
-        rcases eq_or_ne j i with rfl | hj
-        · simpa [moved_succ, i] using mem_closedBall_iff_norm.1 hy.1
-        · rw [Function.update_of_ne hj, moved_succ, ite_eq_right hj, add_zero]
-          exact hz.2 j
-      rw [h1] at hT
-      refine (mul_le_mul_right (volume_landing hD hβ hβL i z _) _).trans
-        (hT.trans (measure_mono ?_))
-      exact fun u hu ↦ ⟨hinv n z hz.1 u, hu⟩
-    · have h1 := mem_closedBall_iff_norm.1 hy.1
-      have h2 := hw i (moved N i n)
-      have h3 := hz.2 i
-      rw [norm_sub_rev] at h3
-      calc ‖y - z i‖ = ‖(y - w i (moved N i n + 1)) + (w i (moved N i n + 1) - w i (moved N i n)) +
-            (w i (moved N i n) - z i)‖ := by congr 1; abel
-        _ ≤ β + α / 4 + β := (norm_add₃_le).trans (by gcongr)
-        _ < α := by linarith
+/-- The uniform law on the points at a distance of at most `r` from the origin. -/
+private noncomputable def ballLaw (D : ℕ) (L r : ℝ) [Fact (0 < L)] :
+    Measure (Fin D → AddCircle L) := volume[|Metric.closedBall 0 r]
 
-/-- **The last sweep.** When all particles are in their boxes, each move of the next sweep puts a
-particle at a uniform point of its box, with a probability that has a lower bound. -/
-private lemma last_sweep (hα : 0 < α) (hβ : 0 < β) (hβα : β ≤ α / 4) (hβL : 2 * β ≤ L)
-    (hβN : β ≤ L / (4 * N)) (hc1 : c ≤ 1) (hf : ∀ n, Measurable fun z : _ × _ ↦ f n z.1 z.2)
-    (hδA : ∀ x : Configuration D N L, NoOverlap (β / (2 * N)) x → x ∈ A)
-    (hacc : ∀ n, ∀ x ∈ A, ∀ u, u.2 < c →
-      (∀ j, j ≠ Fin.ofNat N n →
-        β / (2 * N) ≤ minDist (displaced α (Fin.ofNat N n) x u.1 (Fin.ofNat N n)) (x j)) →
-      f n x u = displaced α (Fin.ofNat N n) x u.1)
-    {b : Configuration D N L} (hb : ∀ i j, i ≠ j → L / N ≤ ‖b i - b j‖) (x : Configuration D N L)
-    (K : ℕ) {k : ℕ} (hk : k ≤ N) :
-    (ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹ * ENNReal.ofReal (2 * β) ^ D) ^ k •
-        ((((Measure.infinitePi fun _ : ℕ ↦ moveNumbers D).map fun u ↦
-          trajectory f x u (K * N)).restrict {z | ∀ j, ‖z j - b j‖ ≤ β}).prod (boxLaw β b)).map
-            (fun p ↦ mix k p.1 p.2) ≤
-      (Measure.infinitePi fun _ : ℕ ↦ moveNumbers D).map fun u ↦ trajectory f x u (K * N + k) := by
-  have hP := isProbabilityMeasure_box (L := L) (D := D) hβ hβL
-  have : IsProbabilityMeasure (boxLaw β b) := by unfold boxLaw; infer_instance
-  have htm (n : ℕ) : Measurable fun u : ℕ → (Fin D → ℝ) × ℝ ↦ trajectory f x u n :=
-    (measurable_trajectory hf n).comp measurable_prodMk_left
-  set κ := ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹
-  set S := {z : Configuration D N L | ∀ j, ‖z j - b j‖ ≤ β} with hSdef
-  have hS : MeasurableSet S := measurableSet_boxes β b
-  set μ := ((Measure.infinitePi fun _ : ℕ ↦ moveNumbers D).map fun u ↦ trajectory f x u (K * N))
-  have hμ : IsProbabilityMeasure μ := inferInstance
-  have hSΛ : ∀ᵐ y ∂boxLaw β b, y ∈ S := by
-    refine ae_all_iff.2 fun j ↦ ?_
-    have h : ∀ᵐ v ∂volume[|Metric.closedBall (b j) β], ‖v - b j‖ ≤ β := by
-      filter_upwards [ae_cond_mem (μ := volume) measurableSet_closedBall] with v hv
-      exact mem_closedBall_iff_norm.1 hv
-    exact (measurePreserving_eval (fun j ↦ volume[|Metric.closedBall (b j) β])
-      j).quasiMeasurePreserving.ae h
-  induction k with
-  | zero =>
-    have h : (fun p : Configuration D N L × Configuration D N L ↦ mix 0 p.1 p.2) = Prod.fst := by
-      funext p j; simp [mix]
-    rw [h, Measure.map_fst_prod, measure_univ, one_smul, pow_zero, one_smul, add_zero]
-    exact Measure.restrict_le_self
-  | succ k ih =>
-    have hk' : k < N := hk
-    set i : Fin N := ⟨k, hk'⟩
-    have hi : Fin.ofNat N (K * N + k) = i := by
-      ext; simp [i, Nat.mod_eq_of_lt hk']
-    refine Measure.le_iff.2 fun B hB ↦ ?_
-    have hg : Measurable fun z ↦ moveNumbers D {u | f (K * N + k) z u ∈ B} :=
-      measurable_measure_prodMk_left (hf (K * N + k) hB)
-    have hg' : Measurable fun p : Configuration D N L × Configuration D N L ↦
-        moveNumbers D {u | f (K * N + k) (mix k p.1 p.2) u ∈ B} := hg.comp (measurable_mix k)
-    have h1 := lintegral_le_measure_trajectory_succ hf (ih hk'.le) hB
-    rw [lintegral_smul_measure, lintegral_map hg (measurable_mix k),
-      lintegral_prod _ hg'.aemeasurable] at h1
-    rw [Measure.map_apply (htm _) hB, smul_apply, Measure.map_apply (measurable_mix _) hB,
-      Measure.prod_apply (measurable_mix _ hB), smul_eq_mul, pow_succ, mul_assoc,
-      ← lintegral_const_mul _ (measurable_measure_prodMk_left (measurable_mix _ hB))]
-    refine le_trans (mul_le_mul_right ?_ _) h1
-    refine setLIntegral_mono' hS fun z hz ↦ ?_
-    have hup : Measurable fun y ↦ mix (k + 1) z y :=
-      (measurable_mix (k + 1)).comp measurable_prodMk_left
-    have hmp := measurePreserving_update (fun j ↦ volume[|Metric.closedBall (b j) β]) i
-    have h2 := hmp.measure_preimage (hup hB).nullMeasurableSet
-    have h3 : boxLaw β b (Prod.mk z ⁻¹' ((fun p ↦ mix (k + 1) p.1 p.2) ⁻¹' B)) =
-        ∫⁻ y, volume[|Metric.closedBall (b i) β] {v | Function.update (mix k z y) i v ∈ B}
-          ∂boxLaw β b := by
-      change Measure.pi _ ((fun y ↦ mix (k + 1) z y) ⁻¹' B) = _
-      rw [← h2, Measure.prod_apply (hmp.measurable (hup hB))]
-      refine lintegral_congr fun y ↦ ?_
-      congr 1
-      ext v
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, i, mix_succ_update]
-    rw [h3, ← lintegral_const_mul' _ _ (by finiteness)]
-    refine lintegral_mono_ae ?_
-    filter_upwards [hSΛ] with y hy
-    have hzS : mix k z y ∈ S := by
-      intro j
-      by_cases h : (j : ℕ) < k
-      · simpa only [mix, h, ite_true] using hy j
-      · simpa only [mix, h, ite_false] using hz j
-    have h4 := volume_le_step hα hc1 hacc (n := K * N + k) (x := mix k z y)
-      (hδA _ fun i j hij ↦ le_minDist_of_boxes hβ.le hβN (hb i j hij) (hzS i) (hzS j))
-      (T := Metric.closedBall (b i) β) measurableSet_closedBall (fun v hv ↦ ?_)
-      (fun v hv j hj ↦ ?_) hB
-    · refine le_trans (le_of_eq ?_) h4
-      rw [cond_apply measurableSet_closedBall, volume_box hβ.le hβL, hi, mul_assoc, mul_assoc,
-        ← mul_assoc (_ ^ D), ENNReal.mul_inv_cancel, one_mul, mul_assoc]
-      · exact pow_ne_zero _ (by simpa using hβ)
-      · exact ENNReal.pow_ne_top ENNReal.ofReal_ne_top
-    · rw [hi]
-      have h5 := hzS i
-      rw [norm_sub_rev] at h5
-      calc ‖v - mix k z y i‖ = ‖(v - b i) + (b i - mix k z y i)‖ := by congr 1; abel
-        _ ≤ β + β := (norm_add_le _ _).trans (add_le_add (mem_closedBall_iff_norm.1 hv) h5)
-        _ < α := by linarith
-    · rw [hi] at hj
-      exact le_minDist_of_boxes hβ.le hβN (hb i j hj.symm) (mem_closedBall_iff_norm.1 hv) (hzS j)
+private lemma volume_ball_ne_zero {r : ℝ} (hr : 0 < r) :
+    volume (Metric.closedBall (0 : Fin D → AddCircle L) r) ≠ 0 :=
+  (Metric.measure_closedBall_pos volume _ hr).ne'
 
-end Law
+private lemma isProbabilityMeasure_ballLaw {r : ℝ} (hr : 0 < r) :
+    IsProbabilityMeasure (ballLaw D L r) :=
+  cond_isProbabilityMeasure (volume_ball_ne_zero hr)
 
-/-- **Doeblin's condition for the method.** There is a distance `δ` with the following property. The
-maps `f n` displace the particles in succession, at least when the number `ξ₃` of the game of chance
-is less than `c` and the particle lands at a distance of at least `δ` from the others. They keep a
-set `A` that contains the configurations with all distances at least `δ`. Then the law of the
-configuration after `m` sweeps is at least a nonzero measure `φ` that does not depend on the
-configuration of `A` at first. The configurations with all distances at least `δ` have a positive
-volume. -/
-theorem exists_minorization [NeZero N] (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
-    ∃ δ > 0, 0 < volume {x : Configuration D N L | NoOverlap δ x} ∧ ∀ c > 0, c ≤ 1 →
+private lemma ballLaw_le (r : ℝ) (T : Set (Fin D → AddCircle L)) :
+    ballLaw D L r T ≤ (volume (Metric.closedBall (0 : Fin D → AddCircle L) r))⁻¹ * volume T := by
+  rw [ballLaw, cond_apply measurableSet_closedBall]
+  gcongr
+  exact Set.inter_subset_right
+
+/-- The particle whose turn it is goes to the point at `v` from its next waypoint. -/
+private def place (w : Fin N → ℕ → Fin D → AddCircle L) [NeZero N] (n : ℕ)
+    (x : Configuration D N L) (v : Fin D → AddCircle L) : Configuration D N L :=
+  Function.update x (Fin.ofNat N n) (w (Fin.ofNat N n) (moved N (Fin.ofNat N n) n + 1) + v)
+
+section Place
+
+variable [NeZero N] {w : Fin N → ℕ → Fin D → AddCircle L} {x : Configuration D N L}
+
+omit [Fact (0 < L)] in
+private lemma measurable_place (n : ℕ) :
+    Measurable fun z : Configuration D N L × (Fin D → AddCircle L) ↦ place w n z.1 z.2 := by
+  refine .of_eval fun j ↦ ?_
+  rcases eq_or_ne j (Fin.ofNat N n) with rfl | hj
+  · simp only [place, Function.update_self]
+    fun_prop
+  · simp only [place, Function.update_of_ne hj]
+    fun_prop
+
+omit [Fact (0 < L)] in
+/-- The positions of the particles after `n` moves. -/
+private lemma trajectory_place (hw : ∀ j, w j 0 = x j) (v : ℕ → Fin D → AddCircle L) (n : ℕ)
+    (j : Fin N) :
+    trajectory (place w) x v n j =
+      w j (moved N j n) + if moved N j n = 0 then 0 else v ((moved N j n - 1) * N + j) := by
+  induction n with
+  | zero => simp [moved_zero, trajectory, hw]
+  | succ n ih =>
+    rw [trajectory, place]
+    rcases eq_or_ne j (Fin.ofNat N n) with rfl | hj
+    · have h : moved N (Fin.ofNat N n) n * N + (Fin.ofNat N n : Fin N) = n := by
+        have hN := NeZero.pos N
+        have h₁ : n + (N - 1 - n % N) = (N - 1) + n / N * N := by
+          have h₂ := Nat.mod_add_div n N
+          have h₃ := Nat.mod_lt n hN
+          rw [mul_comm] at h₂
+          omega
+        rw [moved, Fin.val_ofNat, h₁, Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt (by omega),
+          zero_add, mul_comm, Nat.div_add_mod]
+      rw [Function.update_self, moved_succ, ite_eq_left rfl, ite_eq_right (Nat.succ_ne_zero _),
+        Nat.add_sub_cancel, h]
+    · rw [Function.update_of_ne hj, ih, moved_succ, ite_eq_right hj, add_zero]
+
+omit [Fact (0 < L)] in
+/-- When all paths have reached the origin, the position of a particle is its last random
+point. -/
+private lemma trajectory_place_late (hw : ∀ j, w j 0 = x j) {K : ℕ} (hK : ∀ j, ∀ m ≥ K, w j m = 0)
+    (v : ℕ → Fin D → AddCircle L) {r : ℕ} (hr : r ≤ N) (j : Fin N) :
+    trajectory (place w) x v ((K + 1) * N + r) j =
+      if (j : ℕ) < r then v ((K + 1) * N + j) else v (K * N + j) := by
+  have hj := j.2
+  have h : moved N j ((K + 1) * N + r) = K + 1 + if (j : ℕ) < r then 1 else 0 := by
+    have h₁ : (K + 1) * N + r + (N - 1 - j) = r + (N - 1 - j) + (K + 1) * N := by ring
+    rw [moved, h₁, Nat.add_mul_div_right _ _ (NeZero.pos N), add_comm]
+    congr 1
+    split_ifs with hjr
+    · exact Nat.div_eq_of_lt_le (by omega) (by omega)
+    · exact Nat.div_eq_of_lt (by omega)
+  rw [trajectory_place hw, h, hK j _ (by omega), zero_add, ite_eq_right (by omega)]
+  split_ifs <;> rfl
+
+end Place
+
+section Sweeps
+
+variable [NeZero N] {w : Fin N → ℕ → Fin D → AddCircle L} {x : Configuration D N L} {α : ℝ}
+  {G : Set (Fin D → AddCircle L)} {K : ℕ}
+
+/-- The configurations and random numbers for which the move `n` is shorter than `α` and gives
+differences in `G`. -/
+private def steps (α : ℝ) (G : Set (Fin D → AddCircle L)) (w : Fin N → ℕ → Fin D → AddCircle L)
+    (n : ℕ) : Set (Configuration D N L × (Fin D → AddCircle L)) :=
+  {z | ‖place w n z.1 z.2 (Fin.ofNat N n) - z.1 (Fin.ofNat N n)‖ < α ∧
+    ∀ j, j ≠ Fin.ofNat N n → place w n z.1 z.2 (Fin.ofNat N n) - z.1 j ∈ G}
+
+omit [Fact (0 < L)] in
+private lemma measurableSet_steps (hG : MeasurableSet G) (n : ℕ) :
+    MeasurableSet (steps α G w n) := by
+  have hp : Measurable fun z : Configuration D N L × (Fin D → AddCircle L) ↦
+      place w n z.1 z.2 (Fin.ofNat N n) := (measurable_pi_apply _).comp (measurable_place n)
+  have hd (j : Fin N) : Measurable fun z : Configuration D N L × (Fin D → AddCircle L) ↦
+      place w n z.1 z.2 (Fin.ofNat N n) - z.1 j := by fun_prop
+  have h₁ : MeasurableSet {z : Configuration D N L × (Fin D → AddCircle L) |
+      ‖place w n z.1 z.2 (Fin.ofNat N n) - z.1 (Fin.ofNat N n)‖ < α} :=
+    measurableSet_lt (hd _).norm measurable_const
+  have h₂ : MeasurableSet {z : Configuration D N L × (Fin D → AddCircle L) |
+      ∀ j, j ≠ Fin.ofNat N n → place w n z.1 z.2 (Fin.ofNat N n) - z.1 j ∈ G} := by
+    simp only [Set.ofPred_forall]
+    exact .iInter fun j ↦ .iInter fun _ ↦ hd j hG
+  exact h₁.inter h₂
+
+/-- The points in which the particles land in the last of `K + 2` sweeps. -/
+private def last (N K : ℕ) (v : ℕ → Fin D → AddCircle L) : Configuration D N L :=
+  fun j ↦ v ((K + 1) * N + j)
+
+/-- The configurations in which the differences of the positions of the particles are in `G`. -/
+private def good (N : ℕ) (G : Set (Fin D → AddCircle L)) : Set (Configuration D N L) :=
+  {y | ∀ i j, j < i → y i - y j ∈ G}
+
+omit [Fact (0 < L)] [NeZero N] in
+private lemma measurable_last : Measurable (last (D := D) (L := L) N K) :=
+  .of_eval fun _ ↦ measurable_pi_apply _
+
+omit [Fact (0 < L)] [NeZero N] in
+private lemma measurableSet_good (hG : MeasurableSet G) : MeasurableSet (good N G) := by
+  simp only [good, Set.ofPred_forall]
+  exact .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦
+    (show Measurable fun y : Configuration D N L ↦ y i - y j by fun_prop) hG
+
+omit [Fact (0 < L)] [NeZero N] in
+private lemma last_update {m : ℕ} (hm : m < (K + 1) * N) (v : ℕ → Fin D → AddCircle L)
+    (t : Fin D → AddCircle L) : last N K (Function.update v m t) = last N K v :=
+  funext fun _ ↦ Function.update_of_ne (by omega) _ _
+
+/-- A difference with a uniform point of a ball is outside `G` with a probability of at most `η`. -/
+private lemma ballLaw_sub_le {r : ℝ} {η : ℝ≥0∞}
+    (hη : (volume (Metric.closedBall (0 : Fin D → AddCircle L) r))⁻¹ * volume Gᶜ ≤ η)
+    (hG : MeasurableSet G) (p q : Fin D → AddCircle L) :
+    ballLaw D L r {t | p + t - q ∉ G} ≤ η ∧ ballLaw D L r {t | p - t ∉ G} ≤ η := by
+  constructor <;> refine (ballLaw_le r _).trans (le_trans (le_of_eq ?_) hη) <;> congr 1
+  · have h := (measurePreserving_add_right (volume : Measure (Fin D → AddCircle L))
+      (p - q)).measure_preimage hG.compl.nullMeasurableSet
+    rw [← h]
+    congr 1
+    ext t
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_compl_iff]
+    rw [show p + t - q = t + (p - q) by abel]
+  · exact (Measure.measurePreserving_sub_left (volume : Measure (Fin D → AddCircle L))
+      p).measure_preimage hG.compl.nullMeasurableSet
+
+/-- **Few sweeps are bad.** Whatever the last positions of the particles are, the preceding random
+numbers give differences in `G` in all moves with a probability of at least one half, if the
+complement of `G` has a small volume. -/
+private lemma half_le (hα : 0 < α) (hG : MeasurableSet G) {η : ℝ≥0∞}
+    (hη : (volume (Metric.closedBall (0 : Fin D → AddCircle L) (α / 4)))⁻¹ * volume Gᶜ ≤ η)
+    (hηK : (((K + 2) * N : ℕ) : ℝ≥0∞) * (N * η) ≤ 2⁻¹) (hw₀ : ∀ j, w j 0 = x j)
+    (hw : ∀ j m, ‖w j (m + 1) - w j m‖ ≤ α / 4) (hK : ∀ j, ∀ m ≥ K, w j m = 0)
+    {B : Set (Configuration D N L)} (hB : MeasurableSet B) :
+    2⁻¹ * Measure.infinitePi (fun _ : ℕ ↦ ballLaw D L (α / 4)) {v | last N K v ∈ good N G ∩ B} ≤
+      Measure.infinitePi (fun _ : ℕ ↦ ballLaw D L (α / 4))
+        {v | (∀ m < (K + 2) * N, (trajectory (place w) x v m, v m) ∈ steps α G w m) ∧
+          trajectory (place w) x v ((K + 2) * N) ∈ B} := by
+  have hα4 : 0 < α / 4 := by positivity
+  have hρ := isProbabilityMeasure_ballLaw (D := D) (L := L) hα4
+  set P := Measure.infinitePi fun _ : ℕ ↦ ballLaw D L (α / 4)
+  set E := {v : ℕ → Fin D → AddCircle L | last N K v ∈ good N G ∩ B} with hEdef
+  have hE : MeasurableSet E := measurable_last ((measurableSet_good hG).inter hB)
+  have hN := NeZero.pos N
+  -- The move `m` gives a difference outside `G` to the particle `j`.
+  set T : ℕ → Fin N → Set (ℕ → Fin D → AddCircle L) := fun m j ↦
+    {v | j ≠ Fin.ofNat N m ∧
+      w (Fin.ofNat N m) (moved N (Fin.ofNat N m) m + 1) + v m - trajectory (place w) x v m j ∉ G}
+    with hTdef
+  have hT (m : ℕ) (j : Fin N) : MeasurableSet (T m j) := by
+    have h₁ : Measurable fun v : ℕ → Fin D → AddCircle L ↦ trajectory (place w) x v m :=
+      (measurable_trajectory (fun n ↦ measurable_place n) m).comp measurable_prodMk_left
+    have h₂ : Measurable fun v : ℕ → Fin D → AddCircle L ↦ w (Fin.ofNat N m)
+        (moved N (Fin.ofNat N m) m + 1) + v m - trajectory (place w) x v m j := by fun_prop
+    exact (MeasurableSet.const (j ≠ Fin.ofNat N m)).inter (h₂ hG.compl)
+  have hbad (m : ℕ) (hm : m < (K + 2) * N) (j : Fin N) : P (E ∩ T m j) ≤ η * P E := by
+    rcases lt_or_ge m ((K + 1) * N) with hmK | hmK
+    · -- Before the last sweep the point of the move `m` itself is replaced.
+      refine measure_inter_le_mul _ m hE (hT m j)
+        (fun v t ↦ by simp only [hEdef, Set.mem_ofPred_eq, last_update hmK]) fun v ↦ ?_
+      refine (measure_mono fun t ht ↦ ?_).trans (ballLaw_sub_le hη hG
+        (w (Fin.ofNat N m) (moved N (Fin.ofNat N m) m + 1)) (trajectory (place w) x v m j)).1
+      have h := ht.2
+      rwa [Function.update_self,
+        trajectory_congr x fun l hl ↦ Function.update_of_ne hl.ne _ _] at h
+    · -- In the last sweep the difference is good, or the point of the particle `j` is replaced.
+      obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hmK
+      have hr : r < N := by
+        have : (K + 2) * N = (K + 1) * N + N := by ring
+        omega
+      have hi : Fin.ofNat N ((K + 1) * N + r) = ⟨r, hr⟩ := by
+        ext; simp [Nat.mod_eq_of_lt hr]
+      have hpos (v : ℕ → Fin D → AddCircle L) : v ∈ T ((K + 1) * N + r) j ↔ (j : ℕ) ≠ r ∧
+          v ((K + 1) * N + r) -
+            (if (j : ℕ) < r then v ((K + 1) * N + j) else v (K * N + j)) ∉ G := by
+        have hmv : K ≤ moved N ⟨r, hr⟩ ((K + 1) * N + r) + 1 := by
+          refine Nat.le_succ_of_le ((Nat.le_div_iff_mul_le hN).2 ?_)
+          have : (K + 1) * N = K * N + N := by ring
+          omega
+        simp only [hTdef, Set.mem_ofPred_eq, hi, trajectory_place_late hw₀ hK v hr.le j,
+          hK _ _ hmv, zero_add, Ne, Fin.ext_iff]
+      rcases lt_or_ge (j : ℕ) r with hjr | hjr
+      · have h : E ∩ T ((K + 1) * N + r) j = ∅ := by
+          refine Set.eq_empty_iff_forall_notMem.2 fun v hv ↦ ?_
+          have h := ((hpos v).1 hv.2).2
+          rw [ite_eq_left hjr] at h
+          exact h (hv.1.1 ⟨r, hr⟩ j hjr)
+        rw [h, measure_empty]
+        exact zero_le
+      · have hj := j.2
+        have hKN : (K + 1) * N = K * N + N := by ring
+        refine measure_inter_le_mul _ (K * N + j) hE (hT _ j)
+          (fun v t ↦ by simp only [hEdef, Set.mem_ofPred_eq, last_update (show K * N + j <
+            (K + 1) * N by omega)]) fun v ↦ ?_
+        refine (measure_mono fun t ht ↦ ?_).trans
+          (ballLaw_sub_le hη hG (v ((K + 1) * N + r)) 0).2
+        have h := ((hpos _).1 ht).2
+        rwa [ite_eq_right hjr.not_gt, Function.update_self, Function.update_of_ne (by omega)] at h
+  -- Every random number is a point of the ball.
+  have hball : ∀ᵐ v ∂P, ∀ n, ‖v n‖ ≤ α / 4 := by
+    refine ae_all_iff.2 fun n ↦ ?_
+    have h : ∀ᵐ t ∂ballLaw D L (α / 4), ‖t‖ ≤ α / 4 := by
+      filter_upwards [ae_cond_mem (μ := volume) measurableSet_closedBall] with t ht
+      exact mem_closedBall_zero_iff.1 ht
+    exact (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ballLaw D L (α / 4))
+      n).quasiMeasurePreserving.ae h
+  set F := {v : ℕ → Fin D → AddCircle L |
+    (∀ m < (K + 2) * N, (trajectory (place w) x v m, v m) ∈ steps α G w m) ∧
+      trajectory (place w) x v ((K + 2) * N) ∈ B}
+  have hcover : P E ≤ P (F ∪ ⋃ m ∈ Finset.range ((K + 2) * N), ⋃ j, E ∩ T m j) := by
+    refine measure_mono_ae ?_
+    filter_upwards [hball] with v hv hvE
+    by_cases hvT : ∃ m < (K + 2) * N, ∃ j, v ∈ T m j
+    · obtain ⟨m, hm, j, hj⟩ := hvT
+      exact .inr (Set.mem_biUnion (Finset.mem_coe.2 (Finset.mem_range.2 hm))
+        (Set.mem_iUnion.2 ⟨j, hvE, hj⟩))
+    · push Not at hvT
+      refine .inl ⟨fun m hm ↦ ⟨?_, fun j hj ↦ ?_⟩, ?_⟩
+      · simp only [place, Function.update_self]
+        set i := Fin.ofNat N m
+        have h₁ : ‖trajectory (place w) x v m i - w i (moved N i m)‖ ≤ α / 4 := by
+          rw [trajectory_place hw₀, add_sub_cancel_left]
+          split_ifs
+          · simpa using hα4.le
+          · exact hv _
+        rw [norm_sub_rev] at h₁
+        calc _ = ‖(w i (moved N i m + 1) - w i (moved N i m)) + v m +
+              (w i (moved N i m) - trajectory (place w) x v m i)‖ := by congr 1; abel
+          _ ≤ α / 4 + α / 4 + α / 4 :=
+            norm_add₃_le.trans (add_le_add (add_le_add (hw i _) (hv m)) h₁)
+          _ < α := by linarith
+      · simp only [place, Function.update_self]
+        by_contra h
+        exact hvT m hm j ⟨hj, h⟩
+      · have h : trajectory (place w) x v ((K + 2) * N) = last N K v := by
+          funext j
+          rw [show (K + 2) * N = (K + 1) * N + N by ring, trajectory_place_late hw₀ hK v le_rfl,
+            ite_eq_left j.2]
+          rfl
+        rw [h]
+        exact hvE.2
+  have hsum : P (⋃ m ∈ Finset.range ((K + 2) * N), ⋃ j, E ∩ T m j) ≤ 2⁻¹ * P E := by
+    calc _ ≤ ∑ m ∈ Finset.range ((K + 2) * N), ∑ j, P (E ∩ T m j) :=
+          (measure_biUnion_finset_le _ _).trans
+            (Finset.sum_le_sum fun m _ ↦ measure_iUnion_fintype_le _ _)
+      _ ≤ ∑ m ∈ Finset.range ((K + 2) * N), ∑ _j : Fin N, η * P E :=
+          Finset.sum_le_sum fun m hm ↦ Finset.sum_le_sum fun j _ ↦
+            hbad m (Finset.mem_range.1 hm) j
+      _ = (((K + 2) * N : ℕ) : ℝ≥0∞) * (N * η) * P E := by
+          simp only [Finset.sum_const, Finset.card_range, Finset.card_univ, Fintype.card_fin,
+            nsmul_eq_mul]
+          ring
+      _ ≤ _ := mul_le_mul_left hηK _
+  have h := (hcover.trans (measure_union_le _ _)).trans (add_le_add le_rfl hsum)
+  have h₂ : P E = 2⁻¹ * P E + 2⁻¹ * P E := by
+    rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
+  nth_rw 1 [h₂] at h
+  exact ENNReal.le_of_add_le_add_right (by finiteness) h
+
+end Sweeps
+
+/-- **Doeblin's condition for the method.** Let `G` be a set of differences of positions whose
+complement has a small volume. The maps `f n` displace the particles in succession, at least when
+the number `ξ₃` of the game of chance is less than `c` and the differences between the new position
+of the particle and those of the others are in `G`. Then the law of the configuration after `m`
+sweeps is at least a nonzero measure `φ` that does not depend on the configuration at first. -/
+theorem exists_minorization (D N : ℕ) (L : ℝ) [Fact (0 < L)] [NeZero N] {α : ℝ} (hα : 0 < α) :
+    ∃ ε > 0, ∀ G : Set (Fin D → AddCircle L), MeasurableSet G → volume Gᶜ ≤ ε → ∀ c > 0, c ≤ 1 →
       ∃ m > 0, ∃ φ : Measure (Configuration D N L), φ ≠ 0 ∧
         ∀ (A : Set (Configuration D N L))
           (f : ℕ → Configuration D N L → (Fin D → ℝ) × ℝ → Configuration D N L), MeasurableSet A →
           (∀ n, Measurable fun z : _ × _ ↦ f n z.1 z.2) → (∀ n, ∀ x ∈ A, ∀ u, f n x u ∈ A) →
-          (∀ x : Configuration D N L, NoOverlap δ x → x ∈ A) →
           (∀ n, ∀ x ∈ A, ∀ u, u.2 < c →
             (∀ j, j ≠ Fin.ofNat N n →
-              δ ≤ minDist (displaced α (Fin.ofNat N n) x u.1 (Fin.ofNat N n)) (x j)) →
+              displaced α (Fin.ofNat N n) x u.1 (Fin.ofNat N n) - x j ∈ G) →
             f n x u = displaced α (Fin.ofNat N n) x u.1) →
           ∀ x ∈ A, ∀ B, MeasurableSet B →
             φ B ≤ Measure.infinitePi (fun _ : ℕ ↦ moveNumbers D)
               {u | trajectory f x u (m * N) ∈ B} := by
-  have hL : 0 < L := Fact.out
-  have hN : (1 : ℝ) ≤ N := by exact_mod_cast NeZero.pos N
-  obtain ⟨β, hβ, hβα, hβN⟩ : ∃ β > 0, β ≤ α / 4 ∧ β ≤ L / (4 * N) :=
-    ⟨min (α / 4) (L / (4 * N)), by positivity, min_le_left _ _, min_le_right _ _⟩
-  have hβL : 2 * β ≤ L := by
-    have h : L / (4 * N) ≤ L / 4 := by gcongr; linarith
-    linarith
-  obtain ⟨b, hb⟩ := exists_centres (L := L) hL hD N
-  obtain ⟨K, hK⟩ := exists_waypoints hL D (by positivity : 0 < α / 4)
-  have hP := isProbabilityMeasure_box (L := L) (D := D) hβ hβL
-  have hΛ : IsProbabilityMeasure (boxLaw β b) := by unfold boxLaw; infer_instance
-  have hbox : ENNReal.ofReal (2 * β) ^ D ≠ 0 := pow_ne_zero _ (by simpa using hβ)
-  refine ⟨β / (2 * N), by positivity, ?_, fun c hc hc1 ↦ ⟨K + 1, K.succ_pos, ?_⟩⟩
-  · have h : (Set.univ.pi fun j ↦ Metric.closedBall (b j) β) ⊆
-        {x : Configuration D N L | NoOverlap (β / (2 * N)) x} := fun z hz i j hij ↦
-      le_minDist_of_boxes hβ.le hβN (hb i j hij) (mem_closedBall_iff_norm.1 (hz i (Set.mem_univ i)))
-        (mem_closedBall_iff_norm.1 (hz j (Set.mem_univ j)))
-    refine lt_of_lt_of_le ?_ (measure_mono h)
-    rw [volume_pi_pi]
-    simp only [volume_box hβ.le hβL]
-    exact pos_iff_ne_zero.2 (Finset.prod_ne_zero_iff.2 fun _ _ ↦ hbox)
-  set κ := ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹ with hκdef
-  have hκ : κ ≠ 0 := mul_ne_zero (by simpa using hc)
-    (ENNReal.inv_ne_zero.2 (ENNReal.pow_ne_top ENNReal.ofReal_ne_top))
-  refine ⟨((κ * ENNReal.ofReal (2 * β) ^ D) ^ N *
-    (κ * ENNReal.ofReal ((2 * β) ^ D / 2)) ^ (K * N)) • boxLaw β b, fun h ↦ ?_,
-    fun A f hA hf hinv hδA hacc x hx B hB ↦ ?_⟩
-  · have h' := congrArg (fun μ ↦ μ Set.univ) h
-    have h'' : ENNReal.ofReal ((2 * β) ^ D / 2) ≠ 0 := by
-      rw [Ne, ENNReal.ofReal_eq_zero, not_le]; positivity
-    simp only [smul_apply, measure_univ, smul_eq_mul, mul_one, FunLike.coe_zero,
-      Pi.zero_apply] at h'
-    exact mul_ne_zero (pow_ne_zero _ (mul_ne_zero hκ hbox)) (pow_ne_zero _ (mul_ne_zero hκ h'')) h'
-  · choose w hw0 hwK hw using fun j ↦ hK (x j) (b j)
-    have h1 := travel hD hα hβ hβα hβL hc1 hA hf hinv hacc hx hw0 hw K
-    have h2 := Measure.le_iff.1 (last_sweep hα hβ hβα hβL hβN hc1 hf hδA hacc hb x K le_rfl) B hB
-    have htm (n : ℕ) : Measurable fun u : ℕ → (Fin D → ℝ) × ℝ ↦ trajectory f x u n :=
-      (measurable_trajectory hf n).comp measurable_prodMk_left
-    have h3 : (fun p : Configuration D N L × Configuration D N L ↦ mix N p.1 p.2) = Prod.snd := by
-      funext p j; simp [mix]
-    rw [h3, Measure.map_snd_prod, smul_apply, smul_apply, Measure.restrict_apply_univ,
-      Measure.map_apply (htm _) hB, Measure.map_apply (htm _) (measurableSet_boxes β b),
-      smul_eq_mul, smul_eq_mul, ← mul_assoc] at h2
-    rw [smul_apply, smul_eq_mul, add_mul, one_mul]
-    refine le_trans ?_ h2
-    gcongr
-    refine h1.trans (measure_mono ?_)
-    rintro u ⟨-, hu⟩
-    simp only [hwK] at hu
-    exact hu
+  have hα4 : 0 < α / 4 := by positivity
+  obtain ⟨K, hK⟩ := exists_waypoints (Fact.out : 0 < L) D hα4
+  have hρ := isProbabilityMeasure_ballLaw (D := D) (L := L) hα4
+  have hN : (N : ℝ≥0∞) ≠ 0 := by exact_mod_cast NeZero.ne N
+  set b := volume (Metric.closedBall (0 : Fin D → AddCircle L) (α / 4)) with hb
+  have hb₀ : b ≠ 0 := volume_ball_ne_zero hα4
+  have hb₁ : b ≠ ⊤ := measure_ne_top _ _
+  set M : ℝ≥0∞ := (((K + 2) * N : ℕ) : ℝ≥0∞) * N with hM
+  have hM₀ : M ≠ 0 := mul_ne_zero (by exact_mod_cast (Nat.mul_pos (by omega) (NeZero.pos N)).ne') hN
+  have hM₁ : M ≠ ⊤ := by finiteness
+  set η : ℝ≥0∞ := 2⁻¹ * M⁻¹ with hη
+  have hη₀ : η ≠ 0 := by simp [hη, hM₁]
+  have hηK : (((K + 2) * N : ℕ) : ℝ≥0∞) * (N * η) ≤ 2⁻¹ := by
+    rw [← mul_assoc, ← hM, hη, mul_left_comm, ENNReal.mul_inv_cancel hM₀ hM₁, mul_one]
+  refine ⟨b * η, pos_iff_ne_zero.2 (mul_ne_zero hb₀ hη₀), fun G hG hGε c hc hc1 ↦
+    ⟨K + 2, by omega, ?_⟩⟩
+  have hGη : b⁻¹ * volume Gᶜ ≤ η := by
+    calc _ ≤ b⁻¹ * (b * η) := by gcongr
+      _ = η := by rw [← mul_assoc, ENNReal.inv_mul_cancel hb₀ hb₁, one_mul]
+  set κ := ENNReal.ofReal c * (ENNReal.ofReal (2 * α) ^ D)⁻¹ * b with hκdef
+  have hκ : κ ≠ 0 := mul_ne_zero (mul_ne_zero (by simpa using hc)
+    (ENNReal.inv_ne_zero.2 (ENNReal.pow_ne_top ENNReal.ofReal_ne_top))) hb₀
+  set P := Measure.infinitePi fun _ : ℕ ↦ ballLaw D L (α / 4) with hP
+  have hgood := measurableSet_good (N := N) hG
+  refine ⟨(κ ^ ((K + 2) * N) * 2⁻¹) • (P.map (last N K)).restrict (good N G), fun h ↦ ?_,
+    fun A f hA hf hinv hacc x hx B hB ↦ ?_⟩
+  · -- The last positions have all their differences in `G` with a positive probability.
+    have h₁ : P {v | last N K v ∈ good N G} = 0 := by
+      have h' := congrArg (fun μ ↦ μ Set.univ) h
+      simp only [smul_apply, Measure.restrict_apply_univ, smul_eq_mul, FunLike.coe_zero,
+        Pi.zero_apply] at h'
+      rw [Measure.map_apply measurable_last hgood] at h'
+      exact (mul_eq_zero.1 h').resolve_left (mul_ne_zero (pow_ne_zero _ hκ) (by simp))
+    have h₂ : P {v | last N K v ∈ good N G}ᶜ ≤ 2⁻¹ := by
+      have hsub : {v | last N K v ∈ good N G}ᶜ ⊆ ⋃ i : Fin N, ⋃ j : Fin N,
+          {v : ℕ → Fin D → AddCircle L | j < i ∧ last N K v i - last N K v j ∉ G} := by
+        intro v hv
+        simp only [good, Set.mem_compl_iff, Set.mem_ofPred_eq, not_forall] at hv
+        obtain ⟨i, j, hij, h⟩ := hv
+        exact Set.mem_iUnion₂.2 ⟨i, j, hij, h⟩
+      have hle (i j : Fin N) :
+          P {v : ℕ → Fin D → AddCircle L | j < i ∧ last N K v i - last N K v j ∉ G} ≤ η := by
+        have hm : MeasurableSet
+            {v : ℕ → Fin D → AddCircle L | j < i ∧ last N K v i - last N K v j ∉ G} := by
+          have h : Measurable fun v : ℕ → Fin D → AddCircle L ↦
+            v ((K + 1) * N + i) - v ((K + 1) * N + j) := by fun_prop
+          exact (MeasurableSet.const (j < i)).inter (h hG.compl)
+        have h := measure_inter_le_mul (fun _ : ℕ ↦ ballLaw D L (α / 4)) ((K + 1) * N + j)
+          MeasurableSet.univ hm (fun _ _ ↦ by simp) (η := η) fun v ↦ ?_
+        · rwa [Set.univ_inter, measure_univ, mul_one] at h
+        · refine (measure_mono fun t ht ↦ ?_).trans
+            (ballLaw_sub_le hGη hG (v ((K + 1) * N + i)) 0).2
+          have h' := ht.2
+          have hij : (j : ℕ) < i := ht.1
+          rwa [last, last, Function.update_self, Function.update_of_ne (by omega)] at h'
+      calc _ ≤ ∑ i : Fin N, ∑ j : Fin N,
+            P {v : ℕ → Fin D → AddCircle L | j < i ∧ last N K v i - last N K v j ∉ G} :=
+            (measure_mono hsub).trans ((measure_iUnion_fintype_le _ _).trans
+              (Finset.sum_le_sum fun i _ ↦ measure_iUnion_fintype_le _ _))
+        _ ≤ ∑ _i : Fin N, ∑ _j : Fin N, η :=
+            Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hle i j
+        _ = (N : ℝ≥0∞) * (N * η) := by simp
+        _ ≤ (((K + 2) * N : ℕ) : ℝ≥0∞) * (N * η) := by
+            gcongr
+            exact Nat.le_mul_of_pos_left _ (by omega)
+        _ ≤ 2⁻¹ := hηK
+    have h₃ : P {v | last N K v ∈ good N G}ᶜ = 1 := (prob_compl_eq_one_iff
+      (measurable_last hgood)).2 h₁
+    rw [h₃] at h₂
+    exact absurd h₂ (by simp)
+  · choose w' hw₀ hwK hw using fun j ↦ hK (x j) 0
+    set w : Fin N → ℕ → Fin D → AddCircle L := fun j m ↦ w' j (min m K) with hwdef
+    have h₁ := half_le (B := B) hα hG hGη hηK (w := w) (x := x) (fun j ↦ by simp [hwdef, hw₀])
+      (fun j m ↦ ?_) (fun j m hm ↦ by simp only [hwdef, min_eq_right hm, hwK]) hB
+    · have h₂ := pow_mul_le_measure_trajectory (ν := moveNumbers D) (ρ := ballLaw D L (α / 4)) hf
+        (fun n ↦ measurable_place (w := w) n) (S := steps α G w) (κ := κ)
+        (fun n ↦ measurableSet_steps hG n) hA hinv (fun n y hy C hC ↦ ?_) hx ((K + 2) * N) hB
+      · refine le_trans ?_ h₂
+        rw [smul_apply, Measure.restrict_apply hB, Set.inter_comm,
+          Measure.map_apply measurable_last (hgood.inter hB), smul_eq_mul, mul_assoc]
+        gcongr
+        exact h₁
+      · set i := Fin.ofNat N n with hi
+        set a := w i (moved N i n + 1)
+        refine le_trans ?_ (volume_le_step hα hc1 hG (hacc n y hy) hC)
+        rw [hκdef, mul_assoc]
+        gcongr
+        refine (mul_le_mul_right (ballLaw_le (α / 4) _) _).trans ?_
+        rw [← hb, ← mul_assoc, ENNReal.mul_inv_cancel hb₀ hb₁, one_mul]
+        have h := measure_preimage_add (volume : Measure (Fin D → AddCircle L)) a
+          {p | (‖p - y i‖ < α ∧ ∀ j, j ≠ i → p - y j ∈ G) ∧ Function.update y i p ∈ C}
+        rw [← h]
+        refine (congrArg _ (Set.ext fun v ↦ ?_)).le
+        simp only [steps, place, Set.mem_ofPred_eq, Set.mem_preimage, Function.update_self]
+        rfl
+    · simp only [hwdef]
+      rcases lt_or_ge m K with hm | hm
+      · rw [min_eq_left hm, min_eq_left hm.le]
+        exact hw j m
+      · rw [min_eq_right hm, min_eq_right (hm.trans m.le_succ), sub_self, norm_zero]
+        exact hα4.le
 
 end Metropolis1953

@@ -8,7 +8,7 @@ public import Metropolis1953.Method.Energy
 
 For any potential that does not depend on the velocities the velocity distribution is Maxwellian,
 hence isotropic (pp. 9 and 10), and the mean kinetic energy of `N` particles in the plane is
-`N k T`. -/
+`N k T`. The same holds for rigid spheres. -/
 
 @[expose] public section
 
@@ -178,6 +178,39 @@ theorem phaseAverage_rotation {V : ℝ → ℝ} {kT m : ℝ} (hkT : 0 < kT) (hm 
     linear_combination (p 0 ^ 2 + p 1 ^ 2) * Real.sin_sq_add_cos_sq θ
   simp only [h]
   rfl
+
+/-- **Rigid spheres** (`IIIA:maxwell`), pp. 9 and 10: the momenta of rigid spheres have the same
+averages as those of particles without a potential, since the condition that no two spheres overlap
+concerns the positions only. With `phaseAverage_momentum`, `phaseAverage_rotation` and
+`phaseAverage_kineticEnergy` for the potential zero, their velocities are Maxwellian and isotropic,
+and their mean kinetic energy in the plane is `N kT`. -/
+theorem rigid_momenta {kT m d₀ : ℝ}
+    (hZ : volume.real {x : Configuration D N L | NoOverlap d₀ x} ≠ 0)
+    (G : (Fin N → Fin D → ℝ) → ℝ) :
+    (∫ z : (Fin N → Fin D → ℝ) × Configuration D N L in {z | NoOverlap d₀ z.2},
+        G z.1 * Real.exp (-(∑ i, ∑ k, z.1 i k ^ 2) / (2 * m * kT))) /
+      (∫ z : (Fin N → Fin D → ℝ) × Configuration D N L in {z | NoOverlap d₀ z.2},
+        Real.exp (-(∑ i, ∑ k, z.1 i k ^ 2) / (2 * m * kT))) =
+      phaseAverage (N := N) (D := D) (L := L) (fun _ ↦ 0) kT m (fun p _ ↦ G p) := by
+  have h0 : (∫ x : Configuration D N L, Real.exp (-energy (fun _ ↦ 0) x / kT)) ≠ 0 := by
+    have h1 : (volume : Measure (Configuration D N L)) ≠ 0 := by
+      intro h
+      apply hZ
+      simp [h, measureReal_def]
+    simp [energy, measureReal_def, ENNReal.toReal_eq_zero_iff, h1]
+  rw [phaseAverage_momenta h0]
+  have hs : {z : (Fin N → Fin D → ℝ) × Configuration D N L | NoOverlap d₀ z.2} =
+      Set.univ ×ˢ {x | NoOverlap d₀ x} := by ext; simp
+  have key : ∀ F : (Fin N → Fin D → ℝ) → ℝ,
+      ∫ z : (Fin N → Fin D → ℝ) × Configuration D N L in {z | NoOverlap d₀ z.2}, F z.1 =
+        (∫ p, F p) * volume.real {x : Configuration D N L | NoOverlap d₀ x} := by
+    intro F
+    rw [hs, Measure.volume_eq_prod]
+    have := setIntegral_prod_mul (μ := volume) (ν := volume) F
+      (fun _ : Configuration D N L ↦ (1 : ℝ)) Set.univ {x | NoOverlap d₀ x}
+    simpa using this
+  rw [key fun p ↦ G p * Real.exp (-(∑ i, ∑ k, p i k ^ 2) / (2 * m * kT)),
+    key fun p ↦ Real.exp (-(∑ i, ∑ k, p i k ^ 2) / (2 * m * kT)), mul_div_mul_right _ _ hZ]
 
 private lemma integrable_sq_mul_exp {b : ℝ} (hb : 0 < b) :
     Integrable fun t : ℝ ↦ t ^ 2 * Real.exp (-b * t ^ 2) := by

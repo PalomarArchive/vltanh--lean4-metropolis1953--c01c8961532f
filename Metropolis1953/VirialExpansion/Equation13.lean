@@ -14,7 +14,8 @@ open MeasureTheory Filter Topology
 diameter `d₀` in a periodic square with the area `a` per particle, `log (Z / N!) / N` tends to
 `F (a)`; the derivative `P (a)` of `F` is the pressure divided by `kT`, and with
 `A₀ / A = (√3 / 2) d₀² / a`,
-`P A / N kT - 1 = C₁ (A₀ / A) + C₂ (A₀ / A)² + C₃ (A₀ / A)³ + C₄ (A₀ / A)⁴ + O (A₀ / A)⁵`. -/
+`P A / N kT - 1 = C₁ (A₀ / A) + C₂ (A₀ / A)² + C₃ (A₀ / A)³ + C₄ (A₀ / A)⁴ + O (A₀ / A)⁵`. `C₄` has
+the factor `8 π⁴ / 135`, where the paper prints `8 π³ / 135`. -/
 theorem equation13 {d₀ : ℝ} (hd : 0 < d₀) :
     ∃ a₀ > 0, ∃ F P : ℝ → ℝ,
       (∀ a > a₀, Tendsto (fun N : ℕ ↦

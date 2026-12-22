@@ -6,7 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.StrongLaw
-public import Metropolis1953.Defs
+public import Metropolis1953.Method.Distance
 
 /-! # Section II: the Monte Carlo method with random configurations
 
@@ -27,19 +27,6 @@ independently of the others. -/
 noncomputable def uniformConfiguration (D N : ℕ) (L : ℝ) [Fact (0 < L)] :
     Measure (Configuration D N L) :=
   volume[|Set.univ]
-
-omit [Fact (0 < L)] in
-@[fun_prop]
-private lemma measurable_minDist {α : Type*} [MeasurableSpace α] {f g : α → Fin D → AddCircle L}
-    (hf : Measurable f) (hg : Measurable g) : Measurable fun x ↦ minDist (f x) (g x) := by
-  unfold minDist
-  fun_prop
-
-omit [Fact (0 < L)] in
-private lemma measurable_energy {V : ℝ → ℝ} (hV : Measurable V) :
-    Measurable (energy V : Configuration D N L → ℝ) := by
-  unfold energy
-  fun_prop
 
 private lemma volume_univ_ne_zero : volume (Set.univ : Set (Configuration D N L)) ≠ 0 :=
   isOpen_univ.measure_ne_zero _ Set.univ_nonempty
@@ -118,23 +105,6 @@ theorem naive_method {V : ℝ → ℝ} (hV : Measurable V)
   exact div_div_div_cancel_right₀ (Nat.cast_ne_zero.mpr hM) _ _
 
 section Excluded
-
-omit [Fact (0 < L)] in
-/-- The minimum distance is the Euclidean distance of the pairs of points on the circle. -/
-private lemma minDist_eq_dist (a b : Fin D → AddCircle L) :
-    minDist a b = dist (WithLp.toLp 2 a) (WithLp.toLp 2 b) := by
-  rw [PiLp.dist_eq_of_L2]
-  simp only [minDist, dist_eq_norm]
-
-omit [Fact (0 < L)] in
-private lemma minDist_comm (a b : Fin D → AddCircle L) : minDist a b = minDist b a := by
-  simp only [minDist_eq_dist, dist_comm]
-
-omit [Fact (0 < L)] in
-private lemma minDist_triangle (a b c : Fin D → AddCircle L) :
-    minDist a c ≤ minDist a b + minDist b c := by
-  simp only [minDist_eq_dist]
-  exact dist_triangle _ _ _
 
 /-- The area of a disc of the plane. -/
 private lemma volume_disc {r : ℝ} (hr : 0 ≤ r) :

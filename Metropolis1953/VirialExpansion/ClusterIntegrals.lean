@@ -167,7 +167,8 @@ private theorem volume_region_congr {G H : SimpleGraph (Fin (n + 1))} (φ : G �
 
 /-- **The cluster integral for the diameter `d`** (`V:cluster-integrals`), p. 14: the volume for
 which the bonds are established, with one particle fixed, divided by `(π d²)ⁿ`, does not depend on
-`d`. -/
+`d`. The paper writes the integral over the positions of all the particles; one of them has to be
+fixed for this normalization. -/
 theorem bondedVolume_diameter {n : ℕ} (bonds : List (Fin (n + 1) × Fin (n + 1)))
     {d : ℝ} (hd : 0 < d) :
     volume.real {y : Fin n → Fin 2 → ℝ | ∀ b ∈ bonds,
@@ -248,8 +249,8 @@ private theorem volume_leaf {S : Set (Fin n → Fin 2 → ℝ)} (hS : Measurable
   · simp [hy]
 
 /-- **The trials** (`V:trials`), p. 14. Particle 1 is at the origin, and particles 2, 3, 4 and 5 are
-put down at random, subject to `f₁₂ = f₂₃ = f₃₄ = f₁₅ = 1`. The probability of `f₄₅ = 1` is `A₅,₅`.
-The particles are numbered from zero here. -/
+put down at random, subject to `f₁₂ = f₂₃ = f₃₄ = f₁₅ = 1`. The probability of `f₄₅ = 1`, to which
+the fraction of the trials tends, is `A₅,₅`. The particles are numbered from zero here. -/
 theorem trials :
     (volume[|{y : Fin 4 → Fin 2 → ℝ | ∀ b ∈ [((0 : Fin 5), (1 : Fin 5)), (1, 2), (2, 3), (0, 4)],
         √(∑ k, ((Fin.cons 0 y : Fin 5 → Fin 2 → ℝ) b.1 k -

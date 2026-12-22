@@ -255,8 +255,8 @@ private theorem closerVolume_eq {N : ℕ} {d₀ L : ℝ} [Fact (0 < L)] (hN : 0 
     field_simp
 
 /-- **The index `1/2`** (`IIIB:half`), p. 11: the middle of the zone `m` is at the distance `r` with
-`π r² = (m - 1/2) ΔA² + π d₀²`. This is the distance `d₀` for the index `1/2`, so the extrapolation of
-`N_m` to `r = d₀` is `N_{1/2}`. -/
+`π r² = (m - 1/2) ΔA² + π d₀²`. This is the distance `d₀` for the index `1/2`, so the extrapolation
+of `N_m` to `r = d₀` is `N_{1/2}`. -/
 theorem half_index {d₀ K r m : ℝ} (hd : 0 < d₀) (hK : 1 < K) (hr : 0 ≤ r)
     (h : Real.pi * r ^ 2 = (m - 1 / 2) * zoneArea d₀ K + Real.pi * d₀ ^ 2) :
     r = d₀ ↔ m = 1 / 2 := by
@@ -269,9 +269,9 @@ theorem half_index {d₀ K r m : ℝ} (hd : 0 < d₀) (hK : 1 < K) (hr : 0 ≤ r
     have h0 : r ^ 2 = d₀ ^ 2 := mul_left_cancel₀ Real.pi_ne_zero (by linarith)
     exact (sq_eq_sq₀ hr hd.le).1 h0
 
-/-- **The zones give the density** (`IIIB:contact`), p. 11: for zones close to the surface, the
-canonical average of `N_m` is `N / 2` times the density `n` near the surface times the area of a
-zone. -/
+/-- **The zones give the density** (`IIIB:contact`), p. 11: for a fixed zone `m`, as `K → 1`, the
+canonical average of `N_m` divided by `N / 2` times the area of a zone tends to the density `n` at
+the surface. The paper extrapolates the `N_m` of a fixed `K` to the surface. -/
 theorem tendsto_zonePairs {N : ℕ} {d₀ L n : ℝ} (hN : 0 < N) (hd : 0 < d₀) (hL : 0 < L)
     (h : Tendsto (densityNearContact N d₀ L) (𝓝[>] 0) (𝓝 n)) {m : ℕ} (hm : 1 ≤ m) :
     Tendsto (fun K ↦ (∫ x in allowedRegion N d₀ L,
@@ -300,9 +300,9 @@ theorem tendsto_zonePairs {N : ℕ} {d₀ L n : ℝ} (hN : 0 < N) (hd : 0 < d₀
       closerVolume_eq hN hd hK hZ (Nat.cast_nonneg m)]
 
 /-- **The factor between `N_{1/2}` and `n`** (`IIIB:contact`), pp. 11 and 17: if `N_{1/2}` is the
-mean number of pairs in a zone, extrapolated to the distance `d₀`, then the equation of state (10)
-gives `P A / N kT - 1 = π d₀² n / 2 = 64 N_{1/2} / (N (K² - 1))`. The factor between `N_{1/2}` and
-`n` depends on `d₀` too; in this formula `d₀` cancels. -/
+number of pairs that the density `n` at the surface gives for one zone, `N / 2 · n ΔA²`, then the
+equation of state (10) gives `P A / N kT - 1 = π d₀² n / 2 = 64 N_{1/2} / (N (K² - 1))`. The factor
+between `N_{1/2}` and `n` depends on `d₀` too; in this formula `d₀` cancels. -/
 theorem contact_formula {N : ℕ} {d₀ K n Nhalf : ℝ} (hN : 0 < N) (hK : 1 < K)
     (h : Nhalf = N / 2 * n * zoneArea d₀ K) :
     Real.pi * d₀ ^ 2 * n / 2 = 64 * Nhalf / (N * (K ^ 2 - 1)) := by

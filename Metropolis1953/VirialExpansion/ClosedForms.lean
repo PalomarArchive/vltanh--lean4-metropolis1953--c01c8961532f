@@ -58,7 +58,7 @@ private theorem bondedVolume_eq_complex (m : ℕ) (i : Fin (m + 1))
   rw [hcons, hcons, Fin.sum_univ_two, Complex.norm_def, Complex.normSq_apply]
   simp [sq]
 
-/-- **The triangle** (`V:algebraic`), p. 14. -/
+/-- **The triangle** (`V:algebraic`), p. 14. The paper does not print the value. -/
 theorem A33_eq : A33 = 1 - 3 * √3 / (4 * Real.pi) := by
   have h : A33 = 2 * Real.pi * (∫ r in (0 : ℝ)..1, r * commonArea r ^ 1) / Real.pi ^ 2 := by
     rw [A33, bondedVolume_eq_complex 1 0, ← volume_real_inter_discs 1 zero_le_one]
@@ -75,7 +75,7 @@ theorem A33_eq : A33 = 1 - 3 * √3 / (4 * Real.pi) := by
   field_simp
   ring
 
-/-- **The square** (`V:algebraic`), p. 14. -/
+/-- **The square** (`V:algebraic`), p. 14. The paper does not print the value. -/
 theorem A44_eq : A44 = 1 - 16 / (3 * Real.pi ^ 2) := by
   have h : A44 = 2 * Real.pi * (∫ r in (0 : ℝ)..2, r * commonArea r ^ 2) / Real.pi ^ 3 := by
     rw [A44, bondedVolume_eq_complex 2 1, ← volume_real_inter_discs 2 zero_le_two]
@@ -98,7 +98,7 @@ theorem A44_eq : A44 = 1 - 16 / (3 * Real.pi ^ 2) := by
   field_simp
   ring
 
-/-- **The square with a diagonal** (`V:algebraic`), p. 14. -/
+/-- **The square with a diagonal** (`V:algebraic`), p. 14. The paper does not print the value. -/
 theorem A45_eq : A45 = 1 - √3 / Real.pi - 5 / (6 * Real.pi ^ 2) := by
   have h : A45 = 2 * Real.pi * (∫ r in (0 : ℝ)..1, r * commonArea r ^ 2) / Real.pi ^ 3 := by
     rw [A45, bondedVolume_eq_complex 2 1, ← volume_real_inter_discs 2 zero_le_one]
@@ -182,9 +182,9 @@ theorem equation14_C₃ :
     linarith
 
 /-- **Equation (14), the fourth coefficient** (`eq:14`), p. 15: with the measured value `0.585` in
-the place of the sum over the diagrams, equation (13) gives the printed
-`C₄ = 8 π⁴ (0.585) / 135 = 3.38`. The paper prints `8 π³ (0.585) / 135`, which is less than `1.08`.
--/
+the place of the sum over the diagrams, equation (13) with the factor `8 π⁴ / 135` gives the
+coefficient `3.38` printed in (14). The paper prints the factor as `8 π³ / 135` (pp. 14 and 15),
+with which the coefficient would be less than `1.08`. -/
 theorem equation14_C₄ :
     |8 * Real.pi ^ 4 / 135 * 0.585 - 3.38| < 0.005 ∧ 8 * Real.pi ^ 3 / 135 * 0.585 < 1.08 := by
   have h₁ := Real.pi_gt_d20

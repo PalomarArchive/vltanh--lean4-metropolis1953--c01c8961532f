@@ -65,10 +65,91 @@ theorem elastic_collision {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' w w' :
   rw [div_eq_iff hm.ne'] at h
   linear_combination h
 
+/-- **The particles that collide** (`eq:8`), p. 9. A particle with the velocity `(v, 0)` strikes the
+surface of a disc of radius `d₀` around the origin at the point `d₀ (-cos φ, sin φ)`, where `φ` is
+the angle between its velocity and the radius. The particles that collide in the time `Δt` with an
+angle between `φ₁` and `φ₂` are in an area `∫ d₀ v cos φ Δt dφ`. This is the area
+`2 π d₀ v cos φ Δt` of the paper, for equally probable angles with the density `dφ / 2 π`. -/
+theorem collision_area {d₀ v Δt φ₁ φ₂ : ℝ} (hd : 0 < d₀) (hv : 0 < v) (hΔ : 0 ≤ Δt)
+    (h₁ : -(Real.pi / 2) ≤ φ₁) (h : φ₁ ≤ φ₂) (h₂ : φ₂ ≤ Real.pi / 2) :
+    volume.real {x : Fin 2 → ℝ | ∃ t ∈ Set.Ioc 0 Δt, ∃ φ ∈ Set.Ioc φ₁ φ₂,
+        x 0 + v * t = -(d₀ * Real.cos φ) ∧ x 1 = d₀ * Real.sin φ} =
+      ∫ φ in φ₁..φ₂, d₀ * v * Real.cos φ * Δt := by
+  set T : Set (ℝ × ℝ) := {p | p.2 ∈ Set.Ioc (d₀ * Real.sin φ₁) (d₀ * Real.sin φ₂) ∧
+    p.1 ∈ Set.Ico (-√(d₀ ^ 2 - p.2 ^ 2) - v * Δt) (-√(d₀ ^ 2 - p.2 ^ 2))} with hT
+  have hTm : MeasurableSet T := by
+    have hf : Measurable fun p : ℝ × ℝ ↦ -√(d₀ ^ 2 - p.2 ^ 2) := by fun_prop
+    exact (measurable_snd measurableSet_Ioc).inter
+      ((measurableSet_le (hf.sub_const (v * Δt)) measurable_fst).inter
+        (measurableSet_lt measurable_fst hf))
+  have hcos : ∀ φ ∈ Set.Icc φ₁ φ₂, √(d₀ ^ 2 - (d₀ * Real.sin φ) ^ 2) = d₀ * Real.cos φ := by
+    intro φ hφ
+    rw [show d₀ ^ 2 - (d₀ * Real.sin φ) ^ 2 = (d₀ * Real.cos φ) ^ 2 by
+      linear_combination -(d₀ ^ 2) * Real.sin_sq_add_cos_sq φ]
+    exact Real.sqrt_sq (mul_nonneg hd.le
+      (Real.cos_nonneg_of_mem_Icc ⟨h₁.trans hφ.1, hφ.2.trans h₂⟩))
+  have hmono : ∀ {a b : ℝ}, a ∈ Set.Icc φ₁ φ₂ → b ∈ Set.Icc φ₁ φ₂ →
+      (d₀ * Real.sin a ≤ d₀ * Real.sin b ↔ a ≤ b) := fun {a b} ha hb ↦ by
+    rw [mul_le_mul_iff_of_pos_left hd]
+    exact Real.strictMonoOn_sin.le_iff_le ⟨h₁.trans ha.1, ha.2.trans h₂⟩
+      ⟨h₁.trans hb.1, hb.2.trans h₂⟩
+  have hset : {x : Fin 2 → ℝ | ∃ t ∈ Set.Ioc 0 Δt, ∃ φ ∈ Set.Ioc φ₁ φ₂,
+      x 0 + v * t = -(d₀ * Real.cos φ) ∧ x 1 = d₀ * Real.sin φ} =
+      MeasurableEquiv.finTwoArrow ⁻¹' T := by
+    ext x
+    change _ ↔ x 1 ∈ Set.Ioc (d₀ * Real.sin φ₁) (d₀ * Real.sin φ₂) ∧
+      x 0 ∈ Set.Ico (-√(d₀ ^ 2 - x 1 ^ 2) - v * Δt) (-√(d₀ ^ 2 - x 1 ^ 2))
+    constructor
+    · rintro ⟨t, ht, φ, hφ, hx0, hx1⟩
+      have hφ' : φ ∈ Set.Icc φ₁ φ₂ := Set.Ioc_subset_Icc_self hφ
+      rw [hx1, hcos φ hφ']
+      refine ⟨⟨?_, (hmono hφ' (Set.right_mem_Icc.2 h)).2 hφ.2⟩, ?_, ?_⟩
+      · exact lt_of_not_ge fun h' ↦ hφ.1.not_ge ((hmono hφ' (Set.left_mem_Icc.2 h)).1 h')
+      · nlinarith [mul_le_mul_of_nonneg_left ht.2 hv.le]
+      · nlinarith [mul_pos hv ht.1]
+    · rintro ⟨hx1, hx0⟩
+      obtain ⟨φ, hφ, hφx⟩ : x 1 ∈ (fun φ ↦ d₀ * Real.sin φ) '' Set.Icc φ₁ φ₂ :=
+        intermediate_value_Icc h (by fun_prop) (Set.Ioc_subset_Icc_self hx1)
+      have hφx : d₀ * Real.sin φ = x 1 := hφx
+      rw [← hφx, hcos φ hφ] at hx0
+      refine ⟨(-(d₀ * Real.cos φ) - x 0) / v, ⟨div_pos (by linarith [hx0.2]) hv, ?_⟩, φ,
+        ⟨lt_of_not_ge fun h' ↦ ?_, hφ.2⟩, ?_, hφx.symm⟩
+      · rw [div_le_iff₀ hv]
+        linarith [hx0.1]
+      · rw [← hφx] at hx1
+        exact hx1.1.not_ge ((hmono hφ (Set.left_mem_Icc.2 h)).2 h')
+      · field_simp
+        ring
+  have hslice : ∀ y, volume ((fun x ↦ (x, y)) ⁻¹' T) =
+      (Set.Ioc (d₀ * Real.sin φ₁) (d₀ * Real.sin φ₂)).indicator
+        (fun _ ↦ ENNReal.ofReal (v * Δt)) y := fun y ↦ by
+    by_cases hy : y ∈ Set.Ioc (d₀ * Real.sin φ₁) (d₀ * Real.sin φ₂)
+    · have : (fun x ↦ (x, y)) ⁻¹' T =
+          Set.Ico (-√(d₀ ^ 2 - y ^ 2) - v * Δt) (-√(d₀ ^ 2 - y ^ 2)) := by
+        ext x
+        exact and_iff_right hy
+      rw [this, Real.volume_Ico, Set.indicator_of_mem hy]
+      congr 1
+      ring
+    · have : (fun x ↦ (x, y)) ⁻¹' T = ∅ := by
+        ext x
+        exact iff_of_false (fun h' ↦ hy h'.1) (Set.notMem_empty x)
+      rw [this, measure_empty, Set.indicator_of_notMem hy]
+  have hsin : 0 ≤ d₀ * Real.sin φ₂ - d₀ * Real.sin φ₁ :=
+    sub_nonneg.2 ((hmono (Set.left_mem_Icc.2 h) (Set.right_mem_Icc.2 h)).2 h)
+  rw [hset, measureReal_def, (volume_preserving_finTwoArrow ℝ).measure_preimage_equiv,
+    Measure.volume_eq_prod, Measure.prod_apply_symm hTm]
+  simp only [hslice]
+  rw [lintegral_indicator_const measurableSet_Ioc, Real.volume_Ioc,
+    ← ENNReal.ofReal_mul (mul_nonneg hv.le hΔ), ENNReal.toReal_ofReal (by positivity)]
+  simp only [mul_right_comm _ (Real.cos _) Δt]
+  rw [intervalIntegral.integral_const_mul, integral_cos]
+  ring
+
 /-- **Equation (8)** (`eq:8`), pp. 9 and 10, for one speed `v`: in the time `Δt` the particles in an
-area `2 π d₀ v cos φ Δt` collide, each with the average force `2 m v cos φ / Δt`. All angles `φ` in
-`(-π, π)` are equally probable, and those with `|φ| < π / 2` give collisions. The mean force is
-`m v² π d₀ n`. -/
+area `2 π d₀ v cos φ Δt` collide (`collision_area`), each with the average force `2 m v cos φ / Δt`.
+All angles `φ` in `(-π, π)` are equally probable, and those with `|φ| < π / 2` give collisions. The
+mean force is `m v² π d₀ n`. -/
 theorem equation8 (m v d₀ n : ℝ) {Δt : ℝ} (hΔ : Δt ≠ 0) :
     1 / (2 * Real.pi) * ∫ φ in (-(Real.pi / 2))..(Real.pi / 2),
         n * (2 * Real.pi * d₀ * v * Real.cos φ * Δt) * (2 * m * v * Real.cos φ / Δt) =
@@ -125,8 +206,9 @@ theorem integral_approach_sq (v : Fin 2 → ℝ) :
   ring
 
 /-- **Equation (8), averaged over the velocities** (`eq:8`), p. 10: for the velocity distribution
-`μ` of the point particles, the mean force is `m π d₀ n` times the mean square of the velocity. The
-points of the surface of the central particle are at the angles `θ`. -/
+`μ` of the point particles, the mean force is `m π d₀ n` times the mean square of the velocity. `θ`
+is the angle of the direction from a point of the surface of the central particle to its centre, so
+that `approach v θ` is `v cos φ` when it is positive. -/
 theorem equation8_mean (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProbabilityMeasure μ] :
     ∫ v, (∫ θ in (0 : ℝ)..(2 * Real.pi), n * d₀ * approach v θ * (2 * m * approach v θ)) ∂μ =
       m * (∫ v, ∑ c, v c ^ 2 ∂μ) * Real.pi * d₀ * n := by
@@ -142,7 +224,8 @@ theorem equation8_mean (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProbab
   rw [integral_const_mul]
   ring
 
-/-- **The central particle moves too** (`eq:8`), p. 9. The paper takes it at rest for convenience.
+/-- **The central particle moves too** (`eq:8`), p. 9. In the paper's representation of the
+collisions the central particle is at rest: `v cos φ` gives the rate and `2 m v cos φ` the impulse.
 If both particles of a collision have velocities with the distribution `μ`, independent and with the
 mean zero, the relative velocity decides the rate of the collisions and the impulse, and the mean
 force is the same. -/
@@ -189,7 +272,8 @@ theorem equation8_moving (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProb
   ring
 
 /-- **Equation (9)** (`eq:9`), p. 10: with the mean force (8) on each of the `N` particles, the sum
-`1/2 ∑_i ∑_j r_ij F_ij` with `r_ij = d₀` is `(N m v² / 2) π d₀² n`. -/
+`1/2 ∑_i ∑_j r_ij F_ij` with `r_ij = d₀` is `(N m v² / 2) π d₀² n`. The paper has a minus sign on
+both sides, because the signs of its forces are reversed. -/
 theorem equation9 {N : ℕ} (F : Fin N → Fin N → ℝ) (m v2 d₀ n : ℝ)
     (h8 : ∀ i, ∑ j with j ≠ i, F i j = m * v2 * Real.pi * d₀ * n) :
     1 / 2 * ∑ i, ∑ j with j ≠ i, d₀ * F i j = N * m * v2 / 2 * (Real.pi * d₀ ^ 2 * n) := by

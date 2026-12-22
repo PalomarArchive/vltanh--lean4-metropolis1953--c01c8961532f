@@ -79,7 +79,7 @@ private theorem volume_two_pairs {N : ℕ} {i j k l : Fin N} (hij : i < j) (hkl 
   ext x
   change _ ↔ (a ≤ minDist (x i - x j) 0 ∧ minDist (x i - x j) 0 < b) ∧
     a ≤ minDist (x k - x l) 0 ∧ minDist (x k - x l) 0 < b
-  rw [← minDist_eq_sub_zero, ← minDist_eq_sub_zero]
+  rw [minDist_sub_zero, minDist_sub_zero]
   rfl
 
 /-- The configuration in which the particle `i` is put at the position `y` relative to the

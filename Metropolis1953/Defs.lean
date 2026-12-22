@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -12,8 +13,8 @@ public import Mathlib.Probability.ProductMeasure
 
 The definitions that the Challenge states its theorems with, between the markers of
 `scripts/sync_challenge_defs.py`, which copies them word for word into the Challenge,
-`palomar/Metropolis1953/Challenge.lean`. This module imports exactly what the Challenge imports, all of
-it from Mathlib. -/
+`palomar/Metropolis1953/Challenge.lean`. This module imports exactly what the Challenge imports, all
+of it from Mathlib. -/
 
 @[expose] public section
 
@@ -32,15 +33,15 @@ increase the energy, and `exp (-ΔE / kT)` otherwise (Section II, p. 6). -/
 noncomputable def allowed (E : S → ℝ) (kT : ℝ) (r s : S) : ℝ :=
   if E s ≤ E r then 1 else Real.exp (-(E s - E r) / kT)
 
-/-- The probability that a move carries a system from the state `r` to the state `s`, for the a priori
-probabilities `P`. When the move is forbidden the system stays in its state. -/
+/-- The probability that a move carries a system from the state `r` to the state `s`, for the a
+priori probabilities `P`. When the move is forbidden the system stays in its state. -/
 noncomputable def transition (E : S → ℝ) (kT : ℝ) (P : Matrix S S ℝ) : Matrix S S ℝ :=
   Matrix.of fun r s ↦
     P r s * allowed E kT r s + if r = s then ∑ t, P r t * (1 - allowed E kT r t) else 0
 
 /-- The mean number of systems of an ensemble in each state after `n` moves, when there are `ν₀ r`
-systems in the state `r` at first. The particles `0, …, N - 1` are moved in succession, again and again;
-`P i` has the a priori probabilities of the moves of the particle `i`. -/
+systems in the state `r` at first. The particles `0, …, N - 1` are moved in succession, again and
+again; `P i` has the a priori probabilities of the moves of the particle `i`. -/
 noncomputable def ensemble [NeZero N] (E : S → ℝ) (kT : ℝ) (P : Fin N → Matrix S S ℝ) (ν₀ : S → ℝ) :
     ℕ → S → ℝ
   | 0 => ν₀
@@ -52,13 +53,13 @@ section Periodic
 
 variable {D N : ℕ} {L : ℝ}
 
-/-- The configurations of `N` particles in a periodic cube of side `L` in dimension `D`: a square for
-`D = 2`. -/
+/-- The configurations of `N` particles in a periodic cube of side `L` in dimension `D`: a square
+for `D = 2`. -/
 abbrev Configuration (D N : ℕ) (L : ℝ) := Fin N → Fin D → AddCircle L
 
-/-- The minimum distance `d_AB` between two particles: the shortest distance between one of them and the
-periodic images of the other (Section II, p. 3). The norm on `AddCircle L` is the distance to the nearest
-multiple of `L`. -/
+/-- The minimum distance `d_AB` between two particles: the shortest distance between one of them and
+the periodic images of the other (Section II, p. 3). The norm on `AddCircle L` is the distance to
+the nearest multiple of `L`. -/
 noncomputable def minDist (a b : Fin D → AddCircle L) : ℝ := √(∑ k, ‖a k - b k‖ ^ 2)
 
 /-- Equation (1): the potential energy `E = 1/2 ∑_{i ≠ j} V (d_ij)`. -/
@@ -66,8 +67,8 @@ noncomputable def energy (V : ℝ → ℝ) (x : Configuration D N L) : ℝ :=
   1 / 2 * ∑ i, ∑ j with j ≠ i, V (minDist (x i) (x j))
 
 /-- The canonical average of `F`, equation (2) after the integration over the momenta. -/
-noncomputable def canonicalAverage [Fact (0 < L)] (V : ℝ → ℝ) (kT : ℝ) (F : Configuration D N L → ℝ) :
-    ℝ :=
+noncomputable def canonicalAverage [Fact (0 < L)] (V : ℝ → ℝ) (kT : ℝ)
+    (F : Configuration D N L → ℝ) : ℝ :=
   (∫ x, F x * Real.exp (-energy V x / kT)) / ∫ x : Configuration D N L, Real.exp (-energy V x / kT)
 
 /-- The law of the random numbers of one move: `ξ` uniform in `(-1, 1)` for each coordinate, and the
@@ -86,7 +87,8 @@ noncomputable def displaced (α : ℝ) (i : Fin N) (x : Configuration D N L) (ξ
 
 open scoped Classical in
 /-- A move of the particle `i` (Section II, p. 6): the displacement (3) is allowed if it does not
-increase the energy, or if `ξ₃ < exp (-ΔE / kT)`; otherwise the particle returns to its old position. -/
+increase the energy, or if `ξ₃ < exp (-ΔE / kT)`; otherwise the particle returns to its old
+position. -/
 noncomputable def move (V : ℝ → ℝ) (kT α : ℝ) (i : Fin N) (x : Configuration D N L)
     (u : (Fin D → ℝ) × ℝ) : Configuration D N L :=
   if energy V (displaced α i x u.1) ≤ energy V x ∨
@@ -117,27 +119,29 @@ end Periodic
 
 section Rigid
 
-/-- The configurations, in the square `[0, L)²` with periodic boundary conditions, of `N` rigid spheres
-of diameter `d₀` that do not overlap. -/
+/-- The configurations, in the square `[0, L)²` with periodic boundary conditions, of `N` rigid
+spheres of diameter `d₀` that do not overlap. -/
 def allowedRegion (N : ℕ) (d₀ L : ℝ) : Set (Fin N → Fin 2 → ℝ) :=
   {x | (∀ i k, x i k ∈ Set.Ico 0 L) ∧ NoOverlap d₀ fun i k ↦ (x i k : AddCircle L)}
 
-/-- The configuration integral `∫ exp (-E / kT) d^{2N} q` of `N` rigid spheres of diameter `d₀` in the
-periodic square of side `L`: the volume of the configurations without overlap. -/
+/-- The configuration integral `∫ exp (-E / kT) d^{2N} q` of `N` rigid spheres of diameter `d₀` in
+the periodic square of side `L`: the volume of the configurations without overlap. -/
 noncomputable def configurationIntegral (N : ℕ) (d₀ L : ℝ) : ℝ := volume.real (allowedRegion N d₀ L)
 
 open scoped Classical in
-/-- The average density of the other particles at a distance between `d₀` and `d₀ + ε` from a particle:
-the canonical average of the number of these pairs, divided by `N` and by the area of the ring. -/
+/-- The average density of the other particles at a distance between `d₀` and `d₀ + ε` from a
+particle: the canonical average of the number of these pairs, divided by `N` and by the area of the
+ring. -/
 noncomputable def densityNearContact (N : ℕ) (d₀ L ε : ℝ) : ℝ :=
   (∫ x in allowedRegion N d₀ L, (#{p : Fin N × Fin N | p.1 ≠ p.2 ∧
       minDist (fun k ↦ (x p.1 k : AddCircle L)) (fun k ↦ (x p.2 k : AddCircle L)) < d₀ + ε} : ℝ)) /
     configurationIntegral N d₀ L / (N * (Real.pi * (d₀ + ε) ^ 2 - Real.pi * d₀ ^ 2))
 
 /-- The cluster integral of `n + 1` particles with the given bonds (Section V, p. 14), where two
-particles have a bond if their distance is less than the diameter `1`: the volume of the positions of the
-particles `1, …, n` for which the bonds are established, with the particle `0` at the origin, divided by
-`πⁿ`. -/
+particles have a bond if their distance is less than the diameter `1`: the volume of the positions
+of the particles `1, …, n` for which the bonds are established, with the particle `0` at the origin,
+divided by `πⁿ`. The paper writes the integral over the positions of all the particles (p. 14); one
+of them has to be fixed for this normalization. -/
 noncomputable def bondedVolume (n : ℕ) (bonds : List (Fin (n + 1) × Fin (n + 1))) : ℝ :=
   volume.real {y : Fin n → Fin 2 → ℝ | ∀ b ∈ bonds,
     √(∑ k, ((Fin.cons 0 y : Fin (n + 1) → Fin 2 → ℝ) b.1 k -
@@ -158,8 +162,8 @@ noncomputable def A46 : ℝ := bondedVolume 3 [(0, 1), (1, 2), (2, 3), (3, 0), (
 /-- The bonds of the pentagon of Fig. 6, numbered clockwise from the top. -/
 def pentagon : List (Fin 5 × Fin 5) := [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]
 
-/-- The bonds of the second diagram with six bonds of Fig. 6: the points `0` and `2` are bound to the
-three others. -/
+/-- The bonds of the second diagram with six bonds of Fig. 6: the points `0` and `2` are bound to
+the three others. -/
 def threePaths : List (Fin 5 × Fin 5) := [(0, 1), (1, 2), (2, 3), (3, 0), (0, 4), (4, 2)]
 
 /-- The sum over the diagrams with five particles in the bracket of `C₄`, equation (13):

@@ -3,7 +3,7 @@ module
 public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Metropolis1953.Basic.RandomMaps
-public import Metropolis1953.Defs
+public import Metropolis1953.Method.Distance
 
 /-! # Section II: the moves
 
@@ -28,7 +28,8 @@ private instance instSymm : IsProbabilityMeasure (volume[|Set.Ioo (-1 : ℝ) 1])
 private instance instUnit : IsProbabilityMeasure (volume[|Set.Ioo (0 : ℝ) 1]) :=
   isProbabilityMeasure_unif (by norm_num)
 
-private instance instMove (D : ℕ) : IsProbabilityMeasure (moveNumbers D) := by
+/-- The random numbers of a move have a probability law. -/
+instance isProbabilityMeasure_moveNumbers (D : ℕ) : IsProbabilityMeasure (moveNumbers D) := by
   unfold moveNumbers; infer_instance
 
 private theorem unif_Iio {p : ℝ} (hp : p ≤ 1) :
@@ -132,7 +133,9 @@ private theorem continuous_displaced (α : ℝ) (i : Fin N) :
   exact (AddCircle.continuous_mk' L).comp (continuous_const.mul
     ((continuous_apply k).comp continuous_snd))
 
-private theorem measurable_displaced (α : ℝ) (i : Fin N) :
+/-- The displaced configuration is a measurable function of the configuration and the random
+numbers. -/
+theorem measurable_displaced (α : ℝ) (i : Fin N) :
     Measurable fun z : Configuration D N L × ((Fin D → ℝ) × ℝ) ↦ displaced α i z.1 z.2.1 :=
   (continuous_displaced α i).measurable.comp
     (measurable_fst.prodMk (measurable_fst.comp measurable_snd))
@@ -222,21 +225,6 @@ theorem displaced_symmetric (α : ℝ) (i : Fin N) {A B : Set (Configuration D N
       ((measurable_one.indicator hB).comp (measurable_fst.comp measurable_snd)))]
   simp only [mul_comm]
 
-omit [Fact (0 < L)] in
-private theorem continuous_minDist :
-    Continuous fun z : (Fin D → AddCircle L) × (Fin D → AddCircle L) ↦ minDist z.1 z.2 := by
-  unfold minDist
-  fun_prop
-
-omit [Fact (0 < L)] in
-private theorem measurable_energy {V : ℝ → ℝ} (hV : Measurable V) :
-    Measurable (energy V : Configuration D N L → ℝ) := by
-  unfold energy
-  refine .const_mul (Finset.measurable_sum _ fun i _ ↦ Finset.measurable_sum _ fun j _ ↦
-    hV.comp ?_) _
-  exact (continuous_minDist.comp (f := fun x : Configuration D N L ↦ (x i, x j))
-    (by fun_prop)).measurable
-
 /-- The states and the random number for which a move is allowed. -/
 private def allowedSet (V : ℝ → ℝ) (kT : ℝ) : Set (Configuration D N L × Configuration D N L × ℝ) :=
   {z | energy V z.2.1 ≤ energy V z.1 ∨ z.2.2 < Real.exp (-(energy V z.2.1 - energy V z.1) / kT)}
@@ -253,7 +241,9 @@ private theorem measurableSet_allowedSet {V : ℝ → ℝ} (hV : Measurable V) (
     (Real.measurable_exp.comp ((h₂.sub h₁).neg.div_const kT)))
 
 omit [Fact (0 < L)] in
-private theorem measurable_move {V : ℝ → ℝ} (hV : Measurable V) (kT α : ℝ) (i : Fin N) :
+/-- The configuration after a move is a measurable function of the configuration and the random
+numbers. -/
+theorem measurable_move {V : ℝ → ℝ} (hV : Measurable V) (kT α : ℝ) (i : Fin N) :
     Measurable fun z : Configuration D N L × ((Fin D → ℝ) × ℝ) ↦ move V kT α i z.1 z.2 := by
   have hd := measurable_displaced (D := D) (L := L) α i
   exact Measurable.ite ((measurable_fst.prodMk (hd.prodMk (measurable_snd.comp measurable_snd)))
@@ -279,8 +269,8 @@ private theorem lintegral_allowed {kT : ℝ} (hkT : 0 < kT) (p q : ℝ) :
     congr 2
     ring
 
-/-- **The canonical distribution is stationary** (`II:canonical`): a move of any particle leaves it
-unchanged. -/
+/-- **The canonical distribution is stationary** (`II:canonical-stationary`): a move of any
+particle leaves it unchanged. -/
 theorem move_stationary {V : ℝ → ℝ} (hV : Measurable V) {kT : ℝ} (hkT : 0 < kT) (α : ℝ) (i : Fin N)
     {B : Set (Configuration D N L)} (hB : MeasurableSet B) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (-energy V x / kT)) * moveNumbers D {u | move V kT α i x u ∈ B} =
@@ -409,7 +399,8 @@ private theorem moveNumbers_move_pos {V : ℝ → ℝ} (hV : Measurable V) (kT �
   exact absurd hq₀ (not_lt.2 h₃)
 
 omit [Fact (0 < L)] in
-private theorem run_eq_trajectory [NeZero N] (V : ℝ → ℝ) (kT α : ℝ) (x₀ : Configuration D N L)
+/-- The configurations after the moves are the trajectory of the iterated random maps `move`. -/
+theorem run_eq_trajectory [NeZero N] (V : ℝ → ℝ) (kT α : ℝ) (x₀ : Configuration D N L)
     (u : ℕ → (Fin D → ℝ) × ℝ) (n : ℕ) :
     run V kT α x₀ u n = RandomMaps.trajectory (fun m ↦ move V kT α (Fin.ofNat N m)) x₀ u n := by
   induction n with
@@ -559,5 +550,58 @@ theorem small_steps (V : ℝ → ℝ) (kT : ℝ) {α : ℝ} (hα : 0 ≤ α) (x�
   push_cast
   have h₁ : ((n / N : ℕ) : ℝ) ≤ n / N := Nat.cast_div_le
   split_ifs <;> linarith
+
+omit [NeZero N] in
+/-- **Large steps** (`II:large-steps`), p. 8: if the maximum displacement `α` is too large, most
+moves will be forbidden. For rigid spheres the probability that a move of the particle `i` is
+allowed is at most the volume of the positions where it does not overlap the others, divided by the
+volume of the cube of side `2 α`. -/
+theorem large_steps (d₀ : ℝ) {α : ℝ} (hα : 0 < α) (hαL : 2 * α ≤ L) (x : Configuration D N L)
+    (i : Fin N) :
+    (moveNumbers D).real {u | NoOverlap d₀ (displaced α i x u.1)} ≤
+      volume.real {y : Fin D → AddCircle L | NoOverlap d₀ (Function.update x i y)} /
+        (2 * α) ^ D := by
+  -- The coordinates of the particle as real numbers.
+  choose X hX using fun k ↦ QuotientAddGroup.mk_surjective (x i k)
+  set S := {y : Fin D → AddCircle L | NoOverlap d₀ (Function.update x i y)}
+  set T : Set (Fin D → ℝ) := (fun s k ↦ (s k : AddCircle L)) ⁻¹' S with hT
+  have hset : {u : (Fin D → ℝ) × ℝ | NoOverlap d₀ (displaced α i x u.1)} =
+      (fun u k ↦ X k + α * u.1 k) ⁻¹' T := by
+    ext u
+    have : (fun k ↦ x i k + ((α * u.1 k : ℝ) : AddCircle L)) =
+        fun k ↦ ((X k + α * u.1 k : ℝ) : AddCircle L) := by
+      funext k
+      rw [AddCircle.coe_add, ← hX k]
+    simp only [hT, S, displaced, this, Set.mem_ofPred_eq, Set.mem_preimage]
+  -- A cube of side at most `L` covers no point of the torus twice.
+  have hbox : volume ((Set.univ.pi fun k ↦ Set.Ioo (X k - α) (X k + α)) ∩ T) ≤ volume S := by
+    have h := measurePreserving_pi
+      (fun k ↦ volume.restrict (Set.Ioc (X k - α) (X k - α + L))) (fun _ ↦ volume)
+      (fun k ↦ AddCircle.measurePreserving_mk L (X k - α))
+    rw [← Measure.restrict_pi_pi] at h
+    calc _ ≤ volume (T ∩ Set.univ.pi fun k ↦ Set.Ioc (X k - α) (X k - α + L)) := by
+          rw [Set.inter_comm]
+          gcongr with k
+          exact fun t ht ↦ ⟨ht.1, ht.2.le.trans (by linarith)⟩
+      _ ≤ (volume.restrict (Set.univ.pi fun k ↦ Set.Ioc (X k - α) (X k - α + L))) T :=
+          Measure.le_restrict_apply _ _
+      _ ≤ _ := Measure.le_map_apply h.aemeasurable S
+      _ = volume S := by rw [h.map_eq]; rfl
+  have hmain : moveNumbers D {u | NoOverlap d₀ (displaced α i x u.1)} ≤
+      (ENNReal.ofReal (2 * α) ^ D)⁻¹ * volume S := by
+    rw [hset]
+    refine (Measure.le_map_apply (by fun_prop) T).trans ?_
+    rw [equation3 hα X, cond_apply (.univ_pi fun k ↦ measurableSet_Ioo), volume_pi_pi]
+    have (k : Fin D) : volume (Set.Ioo (X k - α) (X k + α)) = ENNReal.ofReal (2 * α) := by
+      rw [Real.volume_Ioo]
+      congr 1
+      ring
+    simp only [this, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    gcongr
+  rw [measureReal_def, measureReal_def, div_eq_inv_mul]
+  refine (ENNReal.toReal_mono ?_ hmain).trans_eq ?_
+  · exact ENNReal.mul_ne_top (by simp [hα]) (measure_ne_top _ _)
+  · rw [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow,
+      ENNReal.toReal_ofReal (by positivity)]
 
 end Metropolis1953

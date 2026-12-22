@@ -1,5 +1,6 @@
 module
 
+public import Metropolis1953.Basic.IntegrableAverages
 public import Metropolis1953.Basic.RandomMaps
 public import Metropolis1953.Method.Minorization
 public import Metropolis1953.Method.Moves
@@ -7,33 +8,19 @@ public import Metropolis1953.Method.Moves
 /-! # Section II: the method for the particles in the periodic square
 
 The configurations of the method have, after many moves, the canonical probabilities, and the mean
-over the moves is the canonical average, equation (4). The potential is bounded from below at
-bounded distances and bounded from above away from the distance zero, where it may tend to infinity,
-as for the usual potentials of molecules. -/
+over the moves is the canonical average, equation (4). The potential is any measurable function of
+the distance that is bounded from below at bounded distances. -/
 
 @[expose] public section
 
 namespace Metropolis1953
 
 open Finset MeasureTheory Filter Topology
+open scoped ENNReal
 
 section Canonical
 
 variable {D N : ℕ} {L : ℝ}
-
-/-- The result of a move is a measurable function of the configuration and the random numbers. -/
-private lemma measurable_move {V : ℝ → ℝ} (hV : Measurable V) (kT α : ℝ) (i : Fin N) :
-    Measurable fun z : Configuration D N L × ((Fin D → ℝ) × ℝ) ↦ move V kT α i z.1 z.2 := by
-  have hE : Measurable (energy V : Configuration D N L → ℝ) := measurable_energy hV
-  have h₁ : Measurable fun z : Configuration D N L × ((Fin D → ℝ) × ℝ) ↦ energy V z.1 :=
-    hE.comp measurable_fst
-  have h₂ := hE.comp (measurable_displaced α i)
-  refine Measurable.ite ?_ (measurable_displaced α i) measurable_fst
-  exact (measurableSet_le h₂ h₁).union (measurableSet_lt (measurable_snd.comp measurable_snd)
-    (Real.measurable_exp.comp ((h₂.sub h₁).neg.div_const kT)))
-
-private lemma minDist_comm (a b : Fin D → AddCircle L) : minDist a b = minDist b a := by
-  simp only [minDist, norm_sub_rev]
 
 /-- The distance between two particles in the periodic cube is at most half of the length of its
 diagonal. -/
@@ -55,24 +42,19 @@ private lemma exists_le_energy (hL : 0 < L) {V : ℝ → ℝ}
   gcongr with i _ j _
   exact hC ⟨_, ⟨Real.sqrt_nonneg _, minDist_le hL _ _⟩, rfl⟩
 
-/-- A move that ends at a distance of at least `δ` from the other particles increases the energy by
-a bounded amount. -/
+/-- A move after which the potential between the particle and each of the others is at most `C`
+increases the energy by a bounded amount. -/
 private lemma exists_energy_displaced_le (hL : 0 < L) {V : ℝ → ℝ}
-    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) (habove : ∀ δ > 0, ∀ R, BddAbove (V '' Set.Icc δ R))
-    {δ : ℝ} (hδ : 0 < δ) :
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) (C : ℝ) :
     ∃ E₀ ≥ 0, ∀ (α : ℝ) (i : Fin N) (x : Configuration D N L) (ξ : Fin D → ℝ),
-      (∀ j, j ≠ i → δ ≤ minDist (displaced α i x ξ i) (x j)) →
+      (∀ j, j ≠ i → V (minDist (displaced α i x ξ i) (x j)) ≤ C) →
         energy V (displaced α i x ξ) - energy V x ≤ E₀ := by
-  set R := √(∑ _k : Fin D, (L / 2) ^ 2)
-  obtain ⟨C₁, hC₁⟩ := hbelow R
-  obtain ⟨C₂, hC₂⟩ := habove δ hδ R
-  refine ⟨1 / 2 * ∑ i : Fin N, ∑ j with j ≠ i, max (C₂ - C₁) 0,
+  obtain ⟨C₁, hC₁⟩ := hbelow √(∑ _k : Fin D, (L / 2) ^ 2)
+  refine ⟨1 / 2 * ∑ i : Fin N, ∑ j with j ≠ i, max (C - C₁) 0,
     mul_nonneg (by norm_num) (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ le_max_right _ _),
-    fun α i x ξ h ↦ ?_⟩
+    fun α i x ξ hnew ↦ ?_⟩
   have hold (a b : Fin D → AddCircle L) : C₁ ≤ V (minDist a b) :=
     hC₁ ⟨_, ⟨Real.sqrt_nonneg _, minDist_le hL _ _⟩, rfl⟩
-  have hnew (j : Fin N) (hj : j ≠ i) : V (minDist (displaced α i x ξ i) (x j)) ≤ C₂ :=
-    hC₂ ⟨_, ⟨h j hj, minDist_le hL _ _⟩, rfl⟩
   have hne (j : Fin N) (hj : j ≠ i) : displaced α i x ξ j = x j := Function.update_of_ne hj _ _
   unfold energy
   rw [← mul_sub, ← sum_sub_distrib]
@@ -103,14 +85,12 @@ private lemma measurable_weight {V : ℝ → ℝ} (hV : Measurable V) (kT : ℝ)
 
 /-- The configuration integral is finite and positive. -/
 private lemma lintegral_weight {V : ℝ → ℝ} (hV : Measurable V)
-    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT)
-    (hvol : (volume : Measure (Configuration D N L)) ≠ 0) :
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT) :
     ∫⁻ x : Configuration D N L, ENNReal.ofReal (Real.exp (-energy V x / kT)) ≠ 0 ∧
       ∫⁻ x : Configuration D N L, ENNReal.ofReal (Real.exp (-energy V x / kT)) ≠ ⊤ := by
   constructor
   · rw [Ne, lintegral_eq_zero_iff (measurable_weight hV kT)]
     intro h
-    have : (ae (volume : Measure (Configuration D N L))).NeBot := ae_neBot.2 hvol
     obtain ⟨x, hx⟩ := h.exists
     exact (Real.exp_pos _).not_ge (ENNReal.ofReal_eq_zero.1 hx)
   · obtain ⟨E₀, hE₀⟩ := exists_le_energy (D := D) (N := N) (Fact.out : 0 < L) hbelow
@@ -122,10 +102,9 @@ private lemma lintegral_weight {V : ℝ → ℝ} (hV : Measurable V)
       gcongr
 
 private lemma isProbabilityMeasure_canonicalLaw {V : ℝ → ℝ} (hV : Measurable V)
-    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT)
-    (hvol : (volume : Measure (Configuration D N L)) ≠ 0) :
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT) :
     IsProbabilityMeasure (canonicalLaw V kT : Measure (Configuration D N L)) := by
-  obtain ⟨h₀, h₁⟩ := lintegral_weight hV hbelow hkT hvol
+  obtain ⟨h₀, h₁⟩ := lintegral_weight (D := D) (N := N) (L := L) hV hbelow hkT
   refine ⟨?_⟩
   rw [canonicalLaw, smul_apply, withDensity_apply _ .univ, setLIntegral_univ, smul_eq_mul,
     ENNReal.inv_mul_cancel h₀ h₁]
@@ -143,6 +122,19 @@ private lemma integral_canonicalLaw {V : ℝ → ℝ} (hV : Measurable V) (kT : 
     ENNReal.toReal_inv, smul_eq_mul, inv_mul_eq_div]
   simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le, smul_eq_mul, mul_comm]
 
+/-- A property is integrable for the canonical distribution if and only if it has a canonical
+average. -/
+private lemma integrable_canonicalLaw {V : ℝ → ℝ} (hV : Measurable V)
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT : ℝ} (hkT : 0 < kT)
+    (F : Configuration D N L → ℝ) :
+    Integrable F (canonicalLaw V kT) ↔
+      Integrable fun x : Configuration D N L ↦ F x * Real.exp (-energy V x / kT) := by
+  obtain ⟨h₀, h₁⟩ := lintegral_weight (D := D) (N := N) (L := L) hV hbelow hkT
+  rw [canonicalLaw, integrable_smul_measure (ENNReal.inv_ne_zero.2 h₁) (ENNReal.inv_ne_top.2 h₀),
+    integrable_withDensity_iff (measurable_weight hV kT)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le]
+
 /-- The canonical distribution is stationary for the move of each particle. -/
 private lemma canonicalLaw_stationary {V : ℝ → ℝ} (hV : Measurable V) {kT : ℝ} (hkT : 0 < kT)
     (α : ℝ) (i : Fin N) {B : Set (Configuration D N L)} (hB : MeasurableSet B) :
@@ -156,35 +148,45 @@ private lemma canonicalLaw_stationary {V : ℝ → ℝ} (hV : Measurable V) {kT 
 
 variable [NeZero N]
 
-omit [Fact (0 < L)] in
-private lemma run_eq_trajectory (V : ℝ → ℝ) (kT α : ℝ) (x₀ : Configuration D N L)
-    (u : ℕ → (Fin D → ℝ) × ℝ) (n : ℕ) :
-    run V kT α x₀ u n = RandomMaps.trajectory (fun n ↦ move V kT α (Fin.ofNat N n)) x₀ u n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [run, RandomMaps.trajectory, ih]
-
 private lemma ofNat_add_self (n : ℕ) : Fin.ofNat N (n + N) = Fin.ofNat N n := by
   ext; simp
 
+/-- The potential between two particles is large only for a small set of the differences of their
+positions. -/
+private lemma exists_volume_le {V : ℝ → ℝ} (hV : Measurable V) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ C : ℝ, volume {v : Fin D → AddCircle L | V (minDist v 0) ≤ C}ᶜ ≤ ε := by
+  set S : ℕ → Set (Fin D → AddCircle L) := fun n ↦ {v | V (minDist v 0) ≤ n}ᶜ with hS
+  have hSm (n : ℕ) : NullMeasurableSet (S n) :=
+    (measurableSet_le (hV.comp (measurable_minDist measurable_id measurable_const))
+      measurable_const).compl.nullMeasurableSet
+  have hanti : Antitone S := fun m n hmn ↦ Set.compl_subset_compl.2
+    (Set.ofPred_subset_ofPred.2 fun v hv ↦ hv.trans (Nat.cast_le.2 hmn))
+  have hempty : ⋂ n, S n = ∅ := by
+    refine Set.eq_empty_iff_forall_notMem.2 fun v hv ↦ ?_
+    obtain ⟨n, hn⟩ := exists_nat_ge (V (minDist v 0))
+    exact Set.mem_iInter.1 hv n hn
+  have h := tendsto_measure_iInter_atTop (μ := volume) hSm hanti ⟨0, measure_ne_top _ _⟩
+  rw [hempty, measure_empty] at h
+  obtain ⟨n, hn⟩ := (h.eventually_lt_const hε).exists
+  exact ⟨n, hn.le⟩
+
 /-- Doeblin's condition for the moves with the potential `V`. -/
-private lemma exists_minorization_move (hD : 0 < D) {V : ℝ → ℝ} (hV : Measurable V)
-    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) (habove : ∀ δ > 0, ∀ R, BddAbove (V '' Set.Icc δ R))
-    {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α) :
-    (volume : Measure (Configuration D N L)) ≠ 0 ∧
-      ∃ m > 0, ∃ φ : Measure (Configuration D N L), φ ≠ 0 ∧
-        ∀ x ∈ Set.univ, ∀ B, MeasurableSet B → φ B ≤ Measure.infinitePi (fun _ : ℕ ↦ moveNumbers D)
-          {u | RandomMaps.trajectory (fun n ↦ move V kT α (Fin.ofNat N n)) x u (m * N) ∈ B} := by
-  have hL : 0 < L := Fact.out
-  obtain ⟨δ, hδ, hvol, h⟩ := exists_minorization (D := D) (N := N) (L := L) hD hα
-  refine ⟨fun h0 ↦ by simp [h0] at hvol, ?_⟩
-  obtain ⟨E₀, hE₀, hE⟩ := exists_energy_displaced_le (D := D) (N := N) hL hbelow habove hδ
-  obtain ⟨m, hm, φ, hφ, hmin⟩ := h (Real.exp (-E₀ / kT)) (Real.exp_pos _)
+private lemma exists_minorization_move {V : ℝ → ℝ} (hV : Measurable V)
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α) :
+    ∃ m > 0, ∃ φ : Measure (Configuration D N L), φ ≠ 0 ∧
+      ∀ x ∈ Set.univ, ∀ B, MeasurableSet B → φ B ≤ Measure.infinitePi (fun _ : ℕ ↦ moveNumbers D)
+        {u | RandomMaps.trajectory (fun n ↦ move V kT α (Fin.ofNat N n)) x u (m * N) ∈ B} := by
+  obtain ⟨ε, hε, h⟩ := exists_minorization D N L hα
+  obtain ⟨C, hC⟩ := exists_volume_le (D := D) (L := L) hV hε
+  obtain ⟨E₀, hE₀, hE⟩ := exists_energy_displaced_le (D := D) (N := N) (Fact.out : 0 < L) hbelow C
+  obtain ⟨m, hm, φ, hφ, hmin⟩ := h _
+    (measurableSet_le (hV.comp (measurable_minDist measurable_id measurable_const))
+      measurable_const) hC (Real.exp (-E₀ / kT)) (Real.exp_pos _)
     (Real.exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hE₀) hkT.le))
   refine ⟨m, hm, φ, hφ, hmin Set.univ _ .univ (fun n ↦ measurable_move hV kT α _)
-    (fun _ _ _ _ ↦ Set.mem_univ _) (fun _ _ ↦ Set.mem_univ _) fun n x _ u hu hj ↦ ?_⟩
+    (fun _ _ _ _ ↦ Set.mem_univ _) fun n x _ u hu hj ↦ ?_⟩
   refine ite_eq_left (.inr (hu.trans_le (Real.exp_le_exp.2 ?_)))
-  have := hE α _ x u.1 hj
+  have := hE α _ x u.1 fun j hj' ↦ (congrArg V (minDist_sub_zero _ _)).ge.trans (hj j hj')
   gcongr
 
 end Canonical
@@ -194,16 +196,15 @@ variable {D N : ℕ} {L : ℝ} [Fact (0 < L)] [NeZero N]
 /-- **The method chooses configurations with the canonical probability** (`II:canonical-space`), pp.
 6 to 8: after `n` moves the probability of a set of configurations differs from its canonical
 probability by at most `C rⁿ` with `r < 1`, for every configuration at first and every set. -/
-theorem convergence (hD : 0 < D) {V : ℝ → ℝ} (hV : Measurable V)
-    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) (habove : ∀ δ > 0, ∀ R, BddAbove (V '' Set.Icc δ R))
-    {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α) :
+theorem convergence {V : ℝ → ℝ} (hV : Measurable V)
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α) :
     ∃ C, ∃ r ∈ Set.Ioo (0 : ℝ) 1, ∀ (x₀ : Configuration D N L) (n : ℕ),
       ∀ B : Set (Configuration D N L), MeasurableSet B →
       |(randomNumbers D).real {u | run V kT α x₀ u n ∈ B} - canonicalAverage V kT (B.indicator 1)| ≤
         C * r ^ n := by
-  obtain ⟨hvol, m, hm, φ, hφ, hmin⟩ :=
-    exists_minorization_move (D := D) (N := N) (L := L) hD hV hbelow habove hkT hα
-  have hπ := isProbabilityMeasure_canonicalLaw (D := D) (N := N) hV hbelow hkT hvol
+  obtain ⟨m, hm, φ, hφ, hmin⟩ :=
+    exists_minorization_move (D := D) (N := N) (L := L) hV hbelow hkT hα
+  have hπ := isProbabilityMeasure_canonicalLaw (D := D) (N := N) (L := L) hV hbelow hkT
   obtain ⟨C, r, hr, h⟩ := RandomMaps.exists_geometric_bound (ν := moveNumbers D)
     (fun n ↦ measurable_move hV kT α (Fin.ofNat N n)) (NeZero.pos N)
     (fun n ↦ by simp only [ofNat_add_self]) .univ (by simp) (fun _ _ _ _ ↦ Set.mem_univ _)
@@ -213,25 +214,26 @@ theorem convergence (hD : 0 < D) {V : ℝ → ℝ} (hV : Measurable V)
   rw [← integral_canonicalLaw hV, integral_indicator_one hB]
   exact h x₀ (Set.mem_univ _) n B hB
 
-/-- **Equation (4)** (`eq:4`), p. 6: the mean `1 / M ∑_{j=1}^M F_j` of a property `F` over the
-configurations after the moves, in which a configuration is counted again when a move is forbidden,
-tends to the canonical average of `F`. -/
-theorem equation4 (hD : 0 < D) {V : ℝ → ℝ} (hV : Measurable V)
-    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) (habove : ∀ δ > 0, ∀ R, BddAbove (V '' Set.Icc δ R))
-    {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α) {F : Configuration D N L → ℝ} (hF : Measurable F)
-    (hb : ∃ K, ∀ x, |F x| ≤ K) (x₀ : Configuration D N L) :
+/-- **Equation (4)** (`eq:4`), p. 6: the mean `1 / M ∑_{j=1}^M F_j` of a property `F` that has
+a canonical average, over the configurations after the moves, in which a configuration is counted
+again when a move is forbidden, tends to the canonical average of `F`. -/
+theorem equation4 {V : ℝ → ℝ} (hV : Measurable V)
+    (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α)
+    {F : Configuration D N L → ℝ} (hF : Measurable F)
+    (hFi : Integrable fun x : Configuration D N L ↦ F x * Real.exp (-energy V x / kT))
+    (x₀ : Configuration D N L) :
     ∀ᵐ u ∂randomNumbers D,
       Tendsto (fun M : ℕ ↦ (∑ j ∈ Icc 1 M, F (run V kT α x₀ u j)) / M) atTop
         (𝓝 (canonicalAverage V kT F)) := by
-  obtain ⟨hvol, m, hm, φ, hφ, hmin⟩ :=
-    exists_minorization_move (D := D) (N := N) (L := L) hD hV hbelow habove hkT hα
-  have hπ := isProbabilityMeasure_canonicalLaw (D := D) (N := N) hV hbelow hkT hvol
+  obtain ⟨m, hm, φ, hφ, hmin⟩ :=
+    exists_minorization_move (D := D) (N := N) (L := L) hV hbelow hkT hα
+  have hπ := isProbabilityMeasure_canonicalLaw (D := D) (N := N) (L := L) hV hbelow hkT
   simp only [run_eq_trajectory]
   rw [← integral_canonicalLaw hV]
-  exact RandomMaps.ae_tendsto_average (ν := moveNumbers D)
+  exact RandomMaps.ae_tendsto_average_of_integrable (ν := moveNumbers D)
     (fun n ↦ measurable_move hV kT α (Fin.ofNat N n)) (NeZero.pos N)
     (fun n ↦ by simp only [ofNat_add_self]) .univ (by simp) (fun _ _ _ _ ↦ Set.mem_univ _)
-    (fun n B hB ↦ canonicalLaw_stationary hV hkT α (Fin.ofNat N n) hB) hm hφ hmin hF hb
-    (Set.mem_univ x₀)
+    (fun n B hB ↦ canonicalLaw_stationary hV hkT α (Fin.ofNat N n) hB) hm hφ hmin hF
+    ((integrable_canonicalLaw hV hbelow hkT F).2 hFi) (Set.mem_univ x₀)
 
 end Metropolis1953

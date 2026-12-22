@@ -1,9 +1,8 @@
 module
 
-public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
-public import Metropolis1953.Defs
+public import Metropolis1953.Method.Distance
 
 /-! # Configurations in the periodic square
 
@@ -48,22 +47,6 @@ end Instances
 /-- The configuration in the periodic square of a point of `ℝ^{2N}`. -/
 def wrap {N : ℕ} (L : ℝ) (x : Fin N → Fin 2 → ℝ) : Configuration 2 N L :=
   fun i k ↦ (x i k : AddCircle L)
-
-/-- The distance between two particles depends continuously on their positions. -/
-@[fun_prop]
-theorem continuous_minDist {D : ℕ} {L : ℝ} {X : Type*} [TopologicalSpace X]
-    {f g : X → Fin D → AddCircle L} (hf : Continuous f) (hg : Continuous g) :
-    Continuous fun x ↦ minDist (f x) (g x) := by
-  unfold minDist
-  fun_prop
-
-/-- The distance between two particles is symmetric. -/
-theorem minDist_comm {D : ℕ} {L : ℝ} (a b : Fin D → AddCircle L) : minDist a b = minDist b a := by
-  simp only [minDist, norm_sub_rev]
-
-/-- The distance between two particles is nonnegative. -/
-theorem minDist_nonneg {D : ℕ} {L : ℝ} (a b : Fin D → AddCircle L) : 0 ≤ minDist a b :=
-  Real.sqrt_nonneg _
 
 /-- The configurations without overlap are a measurable set. -/
 theorem measurableSet_noOverlap {D N : ℕ} {L : ℝ} [Fact (0 < L)] (d₀ : ℝ) :
@@ -113,11 +96,6 @@ theorem volume_allowedRegion {N : ℕ} {L : ℝ} [Fact (0 < L)] (d₀ : ℝ) :
   simpa using setIntegral_allowedRegion (N := N) (L := L) d₀ (F := fun _ ↦ 1) measurable_const
 
 /-! ### The distances in the periodic square -/
-
-/-- The distance between two particles is a function of their relative position. -/
-theorem minDist_eq_sub_zero {D : ℕ} {L : ℝ} (a b : Fin D → AddCircle L) :
-    minDist a b = minDist (a - b) 0 := by
-  simp [minDist]
 
 /-- The map from the square `(-L/2, L/2]²` to the periodic square preserves the area. -/
 theorem measurePreserving_mk_centered {L : ℝ} [hL : Fact (0 < L)] :
@@ -183,7 +161,7 @@ theorem volume_minDist_eq {N : ℕ} {L : ℝ} [Fact (0 < L)] {i j : Fin N} (hij 
   convert h using 2
   ext x
   change _ ↔ minDist (x i - x j) 0 = c
-  rw [← minDist_eq_sub_zero]
+  rw [minDist_sub_zero]
   rfl
 
 /-- A ring in the periodic square is a measurable set. -/

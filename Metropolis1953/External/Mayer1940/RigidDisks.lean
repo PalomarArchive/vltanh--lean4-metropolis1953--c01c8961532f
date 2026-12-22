@@ -141,11 +141,11 @@ theorem irreducibleIntegral_scaling {d₀ : ℝ} (hd : 0 < d₀) (n : ℕ) :
   unfold RepulsiveInteraction.irreducibleIntegral
   rw [← volume_pi, h, mul_inv_cancel_left₀ (by positivity)]
 
-/-- **The virial expansion of rigid spheres in the plane** in the limit of large systems. For `N`
-spheres of diameter `d₀` in a periodic square with the area `a` per particle, `log (Z / N!) / N`
-tends to `F (a)`; the derivative `P (a)` of `F` is the pressure divided by `kT`, and up to a
-multiple of `a⁻⁵`, `P (a) · a = 1 - ∑_{k=2}^5 (k - 1) / k! D_k a^{-(k-1)}` with the irreducible
-integrals `D_k` of `k` particles. -/
+/-- **The virial expansion of rigid spheres in the plane** (`mayer:expansion`) in the limit of large
+systems. For `N` spheres of diameter `d₀` in a periodic square with the area `a` per particle,
+`log (Z / N!) / N` tends to `F (a)`; the derivative `P (a)` of `F` is the pressure divided by `kT`,
+and up to a multiple of `a⁻⁵`, `P (a) · a = 1 - ∑_{k=2}^5 (k - 1) / k! D_k a^{-(k-1)}` with the
+irreducible integrals `D_k` of `k` particles. -/
 theorem virial_expansion {d₀ : ℝ} (hd : 0 < d₀) :
     ∃ a₀ > 0, ∃ F P : ℝ → ℝ,
       (∀ a > a₀, Tendsto (fun N : ℕ ↦

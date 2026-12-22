@@ -387,7 +387,7 @@ theorem fourParticle_diagrams :
 open scoped Classical in
 /-- **The diagrams of five particles** (`V:cluster-integrals`), p. 14 and Fig. 6: an irreducible
 graph on five particles has exactly one of the ten diagrams, and each diagram belongs to the given
-number of graphs, which is the factor of its cluster integral in equation (13). -/
+number of graphs, which is, up to the sign, the factor of its cluster integral in equation (13). -/
 theorem fiveParticle_diagrams :
     (∀ G : SimpleGraph (Fin 5), G.IsTwoConnectedOn univ ↔
       ∃ l ∈ fiveParticleDiagrams, Nonempty (bondGraph l.2 ≃g G)) ∧
