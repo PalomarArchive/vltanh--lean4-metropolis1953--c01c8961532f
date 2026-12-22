@@ -89,9 +89,12 @@ theorem densityNearContact_scaling (N : ℕ) (d₀ : ℝ) {L : ℝ} (hL : 0 < L)
 /-- **Equation (10) in the canonical ensemble** (`eq:10-canonical`), p. 10. When the configurations
 without overlap have a positive volume, the average density of the other particles near the surface
 of a particle has a limit `n` at the surface, and the pressure `P = kT d(log Z) / dA` satisfies
-`P A = N kT (1 + π d₀² n / 2)`. The paper derives the equation for the motion of the spheres, from
-the virial theorem and the mean force of the collisions (`RigidMotion.equation10`); the averages of
-its method are those of the canonical ensemble. -/
+`P A = N kT (1 + π d₀² n / 2)`.
+
+Departure from the paper: it derives the equation for the motion of the spheres, from the virial
+theorem and the mean force of the collisions, and that argument is `RigidMotion.equation10`. The
+averages of its method are those of the canonical ensemble, in which no motion enters. The proof
+here uses the scaling `Z(A) = A^N z(d₀ / √A)` and the derivative of `z`. -/
 theorem equation10 {N : ℕ} {d₀ A : ℝ} (hd : 0 < d₀) (hA : 0 < A)
     (hZ : 0 < configurationIntegral N d₀ √A) (kT : ℝ) :
     ∃ n, Tendsto (densityNearContact N d₀ √A) (𝓝[>] 0) (𝓝 n) ∧

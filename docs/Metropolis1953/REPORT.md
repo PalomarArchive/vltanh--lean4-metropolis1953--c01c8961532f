@@ -105,7 +105,7 @@ that the paper computes. It does for other functions, such as the indicator of t
 reached.
 
 The method converges for spheres that are small enough for the square, their number and the maximum
-displacement ([`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L204)). For the 224 spheres of the paper's calculations the question is open at its
+displacement ([`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L207)). For the 224 spheres of the paper's calculations the question is open at its
 densities; Section 10 has what is known about it.
 
 ### E2. Section II, pp. 7–8: the approach to the canonical distribution
@@ -199,9 +199,9 @@ rounded ([`table_pressure`](../../Metropolis1953/Calculation/Table.lean#L219)).
 | Where | Missing hypothesis | Counterexample without it | In the formalization |
 | --- | --- | --- | --- |
 | p. 8, the approach to the canonical distribution | a system can stay in its state: `P_rr > 0` | two states that are always exchanged (E2) | [`canonical_limit`](../../Metropolis1953/Method/FiniteStates.lean#L364); the paper's game has the property ([`latticeMove_ergodic`](../../Metropolis1953/Method/FiniteStates.lean#L616)) |
-| p. 7, the ergodicity | for rigid spheres, spheres small enough for the square, their number and the maximum displacement | three spheres of diameter `0.51` (E1) | [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L204), [`rigid_equation4`](../../Metropolis1953/Method/RigidConvergence.lean#L231) |
+| p. 7, the ergodicity | for rigid spheres, spheres small enough for the square, their number and the maximum displacement | three spheres of diameter `0.51` (E1) | [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L207), [`rigid_equation4`](../../Metropolis1953/Method/RigidConvergence.lean#L236) |
 | (2), (4) | the integrals exist: the potential is bounded below at bounded distances, and `F exp(-E / kT)` is integrable | `V(r) = -1 / r³` for two particles in the plane: the integral of `exp(-E / kT)` is infinite | [`naive_method`](../../Metropolis1953/Method/NaiveMonteCarlo.lean#L74), [`convergence`](../../Metropolis1953/Method/Convergence.lean#L204), [`equation4`](../../Metropolis1953/Method/Convergence.lean#L230) |
-| (10) | the configurations without overlap have a positive volume | the logarithm of the configuration integral is not defined | [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L95) |
+| (10) | the configurations without overlap have a positive volume | the logarithm of the configuration integral is not defined | [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L98) |
 
 ## 5. Redundant hypotheses
 
@@ -256,9 +256,9 @@ rounded ([`table_pressure`](../../Metropolis1953/Calculation/Table.lean#L219)).
 - **Equation (8) for one motion.** That a single motion of the spheres has the mean force (8) over a long
   time is an assumption of statistical mechanics, which the paper makes with its averages. It is a
   hypothesis of [`RigidMotion.equation10`](../../Metropolis1953/EquationOfState/Virial.lean#L229). In the canonical ensemble nothing of the kind is needed
-  ([`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L95)).
+  ([`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L98)).
 - **Equation (10) twice.** The paper derives it for the motion of the spheres ([`RigidMotion.equation10`](../../Metropolis1953/EquationOfState/Virial.lean#L229)),
-  and uses it with averages over the canonical ensemble. [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L95) is the statement for this
+  and uses it with averages over the canonical ensemble. [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L98) is the statement for this
   ensemble, with the pressure `kT d(log Z) / dA` and the density `n̄` as the limit of the mean density in
   thin rings around a particle, which is proved to exist.
 - **Equation (13).** It is an expansion for large systems: the limit of `log(Z / N!) / N` at a constant
@@ -276,8 +276,8 @@ rounded ([`table_pressure`](../../Metropolis1953/Calculation/Table.lean#L219)).
 | --- | --- | --- | --- | --- |
 | The approach to the canonical distribution, pp. 7–8: [`canonical_limit`](../../Metropolis1953/Method/FiniteStates.lean#L364) | "These two facts mean": the ergodicity and the direction of the net flow (6) give the limit | the sum of `(ν_s - c w_s)² / w_s` over the states, with `w_s = exp(-E_s / kT)`, is not increased by a move, since the canonical ensemble is balanced between any two states; a cycle of the moves of all particles decreases it by a fixed factor | the paper's step is a gap: the two facts do not give the limit | E2 |
 | Equation (7) for rigid spheres: [`RigidMotion.equation7`](../../Metropolis1953/EquationOfState/Virial.lean#L162) | the virial theorem of Clausius, by name | the argument of Clausius for a motion with impulses: `∑ m v_i · r_i` is bounded, so the mean of its changes tends to zero | the theorem is about forces that are functions of the time, and the forces between rigid spheres are impulses | |
-| Equation (10) in the canonical ensemble, p. 10: [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L95) | the virial theorem and the mean force of the collisions | the scaling `Z(A) = A^N z(d₀ / √A)` and the derivative of `z`, which the density at the surface gives | the pressure of the ensemble is `kT d(log Z) / dA`, in which no motion enters; the paper's argument is that of [`RigidMotion.equation10`](../../Metropolis1953/EquationOfState/Virial.lean#L229) | |
-| The method on the configurations of the periodic square, pp. 6–9: [`convergence`](../../Metropolis1953/Method/Convergence.lean#L204), [`equation4`](../../Metropolis1953/Method/Convergence.lean#L230), and for small rigid spheres [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L204), [`rigid_equation4`](../../Metropolis1953/Method/RigidConvergence.lean#L231) | the argument of pp. 7–8 for finitely many states | after some sweeps the law of the configuration is at least a fixed positive measure, whatever the initial configuration (Doeblin's condition), since a chain of short moves that carry each particle to a random point is allowed with a positive probability; this gives a geometric rate, a bound for the mean square of the sums of a bounded property, hence the law of large numbers for it, and with the maximal ergodic theorem the same for every property that has a canonical average | the number of systems in a state has no meaning when the states are a continuum, and equation (4) is about averages along one sequence of moves, which the paper's argument does not reach | E1, E2 |
+| Equation (10) in the canonical ensemble, p. 10: [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L98) | the virial theorem and the mean force of the collisions | the scaling `Z(A) = A^N z(d₀ / √A)` and the derivative of `z`, which the density at the surface gives | the pressure of the ensemble is `kT d(log Z) / dA`, in which no motion enters; the paper's argument is that of [`RigidMotion.equation10`](../../Metropolis1953/EquationOfState/Virial.lean#L229) | |
+| The method on the configurations of the periodic square, pp. 6–9: [`convergence`](../../Metropolis1953/Method/Convergence.lean#L204), [`equation4`](../../Metropolis1953/Method/Convergence.lean#L230), and for small rigid spheres [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L207), [`rigid_equation4`](../../Metropolis1953/Method/RigidConvergence.lean#L236) | the argument of pp. 7–8 for finitely many states | after some sweeps the law of the configuration is at least a fixed positive measure, whatever the initial configuration (Doeblin's condition), since a chain of short moves that carry each particle to a random point is allowed with a positive probability; this gives a geometric rate, a bound for the mean square of the sums of a bounded property, hence the law of large numbers for it, and with the maximal ergodic theorem the same for every property that has a canonical average | the number of systems in a state has no meaning when the states are a continuum, and equation (4) is about averages along one sequence of moves, which the paper's argument does not reach | E1, E2 |
 
 ## 8. What each result depends on
 
@@ -316,8 +316,8 @@ uses ([`docs/Metropolis1953/paper_routes.tsv`](paper_routes.tsv)); the differenc
 | `II:small-steps` | [`small_steps`](../../Metropolis1953/Method/Moves.lean#L524) |  |
 | `II:large-steps` | [`large_steps`](../../Metropolis1953/Method/Moves.lean#L559) |  |
 | `II:rigid` | [`noOverlap_rigidRun`](../../Metropolis1953/Method/RigidSpheres.lean#L67), [`run_eq_rigidRun`](../../Metropolis1953/Method/RigidSpheres.lean#L80) |  |
-| `II:rigid-canonical` | [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L204) |  |
-| `II:rigid-mean` | [`rigid_equation4`](../../Metropolis1953/Method/RigidConvergence.lean#L231) |  |
+| `II:rigid-canonical` | [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L207) |  |
+| `II:rigid-mean` | [`rigid_equation4`](../../Metropolis1953/Method/RigidConvergence.lean#L236) |  |
 
 **Section III A, pp. 9–10**
 
@@ -331,7 +331,7 @@ uses ([`docs/Metropolis1953/paper_routes.tsv`](paper_routes.tsv)); the differenc
 | `eq:9` | [`equation9`](../../Metropolis1953/EquationOfState/Collisions.lean#L277), [`RigidMotion.internalVirial_eq`](../../Metropolis1953/EquationOfState/Virial.lean#L209) |  |
 | `IIIA:kinetic` | [`phaseAverage_kineticEnergy`](../../Metropolis1953/Method/Maxwell.lean#L238) |  |
 | `eq:10` | [`RigidMotion.equation10`](../../Metropolis1953/EquationOfState/Virial.lean#L229) |  |
-| `eq:10-canonical` | [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L95) |  |
+| `eq:10-canonical` | [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L98) |  |
 
 **Section III B, pp. 10–12, 17**
 
@@ -540,7 +540,7 @@ work, none of it used here:
 
 ### Open directions
 
-- **The method for rigid spheres at a given density.** [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L204) has a bound on the diameter that it
+- **The method for rigid spheres at a given density.** [`rigid_convergence`](../../Metropolis1953/Method/RigidConvergence.lean#L207) has a bound on the diameter that it
   does not give. The aim is an explicit condition on `N d₀ / L` and `α` that gives the convergence of the
   moves in a fixed order on the periodic square. A proof has to connect any two configurations by single
   moves with room to spare. For a small `α` no condition on the density alone can suffice for every
@@ -567,7 +567,7 @@ work, none of it used here:
   in this way by S. Poghosyan and D. Ueltschi, J. Math. Phys. 50 (2009), 053509,
   <https://doi.org/10.1063/1.3124770> (Proposition 6.1), and the signs, known since Groeneveld, follow from
   the same recursion. The package uses another induction, on the integrals.
-- **Equation (10).** [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L95) obtains the equation of state from the scaling of the configuration
+- **Equation (10).** [`equation10`](../../Metropolis1953/EquationOfState/Canonical.lean#L98) obtains the equation of state from the scaling of the configuration
   integral, `Z(A) = A^N z(d₀ / √A)`, and the derivative of `z`, without the motion of the spheres, the
   virial theorem or the mean force of the collisions. It is a theorem beside the paper's argument.
 

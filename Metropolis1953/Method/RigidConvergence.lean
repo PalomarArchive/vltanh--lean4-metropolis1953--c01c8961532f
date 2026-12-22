@@ -200,7 +200,10 @@ variable [Fact (0 < L)]
 /-- **The method for small rigid spheres** (`II:rigid-canonical`): for every diameter up to some
 `δ > 0`, which depends on the number of spheres, the square and the maximum displacement, the
 probabilities after `n` moves tend to those of the canonical ensemble, in which all
-configurations without overlap have the same probability density. -/
+configurations without overlap have the same probability density.
+
+Departure from the paper: its argument is for finitely many states. The proof uses Doeblin's
+condition, as that of `convergence`. -/
 theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
     ∃ δ > 0, ∀ d₀ ≤ δ, ∃ C, ∃ r ∈ Set.Ioo (0 : ℝ) 1, ∀ x₀ : Configuration D N L, NoOverlap d₀ x₀ →
       ∀ (n : ℕ) (B : Set (Configuration D N L)), MeasurableSet B →
@@ -227,7 +230,9 @@ theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
 
 /-- **Equation (4) for small rigid spheres** (`II:rigid-mean`): for every diameter up to some
 `δ > 0`, as in `rigid_convergence`, the mean over the moves of a property `F` that has a canonical
-average tends to the mean over the configurations without overlap. -/
+average tends to the mean over the configurations without overlap.
+
+Departure from the paper: the same as in `equation4`. -/
 theorem rigid_equation4 (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
     ∃ δ > 0, ∀ d₀ ≤ δ, ∀ F : Configuration D N L → ℝ, Measurable F →
       IntegrableOn F {x | NoOverlap d₀ x} → ∀ x₀ : Configuration D N L, NoOverlap d₀ x₀ →
