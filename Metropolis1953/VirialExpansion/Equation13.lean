@@ -23,7 +23,7 @@ theorem equation13 {d₀ : ℝ} (hd : 0 < d₀) :
       (∀ a > a₀, HasDerivAt F (P a) a) ∧
       ∃ K, ∀ a > a₀, ∀ x, x = √3 / 2 * d₀ ^ 2 / a →
         |P a * a - 1 - (C₁ * x + C₂ * x ^ 2 + C₃ * x ^ 3 + C₄ * x ^ 4)| ≤ K * x ^ 5 := by
-  obtain ⟨a₀, ha₀, F, P, h1, h2, K, hK⟩ := Mayer1940.virial_expansion hd
+  obtain ⟨a₀, ha₀, F, P, h1, h2, K, hK⟩ := Mayer1940.virial_expansion d₀
   have h3 : (0 : ℝ) < √3 := by positivity
   have h3' : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   refine ⟨a₀, ha₀, F, P, h1, h2, K / (√3 / 2 * d₀ ^ 2) ^ 5, fun a ha x hx ↦ ?_⟩

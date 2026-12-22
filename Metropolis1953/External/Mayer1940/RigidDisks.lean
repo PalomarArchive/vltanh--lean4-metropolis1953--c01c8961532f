@@ -146,7 +146,7 @@ systems. For `N` spheres of diameter `d₀` in a periodic square with the area `
 `log (Z / N!) / N` tends to `F (a)`; the derivative `P (a)` of `F` is the pressure divided by `kT`,
 and up to a multiple of `a⁻⁵`, `P (a) · a = 1 - ∑_{k=2}^5 (k - 1) / k! D_k a^{-(k-1)}` with the
 irreducible integrals `D_k` of `k` particles. -/
-theorem virial_expansion {d₀ : ℝ} (hd : 0 < d₀) :
+theorem virial_expansion (d₀ : ℝ) :
     ∃ a₀ > 0, ∃ F P : ℝ → ℝ,
       (∀ a > a₀, Tendsto (fun N : ℕ ↦
         Real.log (configurationIntegral N d₀ √(N * a) / N.factorial) / N) atTop (𝓝 (F a))) ∧
@@ -160,7 +160,7 @@ theorem virial_expansion {d₀ : ℝ} (hd : 0 < d₀) :
     rw [rigidDisks_apply, ite_eq_right (not_lt.mpr _)]
     refine hk.trans (Real.abs_le_sqrt ?_)
     exact single_le_sum (f := fun k ↦ x k ^ 2) (fun i _ ↦ sq_nonneg _) (mem_univ k)
-  obtain ⟨a₀, ha₀, F, P, h1, h2, h3⟩ := RepulsiveInteraction.exists_virial_expansion two_pos hd
+  obtain ⟨a₀, ha₀, F, P, h1, h2, -, h3⟩ := RepulsiveInteraction.exists_virial_expansion two_pos
     hrange (periodicDisks d₀) fun L _ ↦ isPeriodization d₀ L
   refine ⟨a₀, ha₀, F, P, fun a ha ↦ ?_, h2, h3 5⟩
   have ha' : 0 < a := ha₀.trans ha
