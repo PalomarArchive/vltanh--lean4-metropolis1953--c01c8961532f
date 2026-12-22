@@ -5,7 +5,7 @@ public import Metropolis1953.Method.Convergence
 public import Metropolis1953.Method.FiniteStates
 public import Metropolis1953.Method.RigidConvergence
 public import Metropolis1953.Method.RigidSpheres
-public import Metropolis1953.VirialExpansion.ClosedForms
+public import Metropolis1953.VirialExpansion.CompleteDiagram
 public import Metropolis1953.VirialExpansion.Equation13
 
 /-! # Metropolis et al. 1953: the proofs of the statements of record
@@ -118,16 +118,26 @@ theorem equation13 {d₀ : ℝ} (hd : 0 < d₀) :
         |P a * a - 1 - (C₁ * x + C₂ * x ^ 2 + C₃ * x ^ 3 + C₄ * x ^ 4)| ≤ K * x ^ 5 :=
   Metropolis1953.equation13 hd
 
-/-- **The cluster integrals in closed form** (p. 14), for the triangle, the square and the square
-with a diagonal. -/
+/-- **The cluster integrals of three and four particles in closed form** (pp. 14 and 15), for the
+triangle, the square, the square with a diagonal and the square with both diagonals. The paper
+calculated the first three algebraically and measured the last one, and prints none of these values.
+-/
 theorem closed_forms :
     A33 = 1 - 3 * √3 / (4 * Real.pi) ∧ A44 = 1 - 16 / (3 * Real.pi ^ 2) ∧
-      A45 = 1 - √3 / Real.pi - 5 / (6 * Real.pi ^ 2) :=
-  ⟨A33_eq, A44_eq, A45_eq⟩
+      A45 = 1 - √3 / Real.pi - 5 / (6 * Real.pi ^ 2) ∧
+      A46 = 1 - 3 * √3 / (2 * Real.pi) + 1 / Real.pi ^ 2 :=
+  ⟨A33_eq, A44_eq, A45_eq, A46_eq⟩
 
-/-- **Equation (14)** (p. 15), the first two coefficients. -/
-theorem equation14 : |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.000005 :=
-  Metropolis1953.equation14
+/-- **The measured ratio** (p. 15): `0.752 (± 0.002)` is `A₄,₆ / A₄,₅`. The paper prints it as
+`A₄,₆ / A₄,₄`, which is less than `0.6`. -/
+theorem measured_ratio : |A46 / A45 - 0.752| < 0.002 ∧ A46 / A44 < 0.6 :=
+  Metropolis1953.measured_ratio
+
+/-- **Equation (14)** (p. 15), the first three coefficients. The third is `3.179` in the paper, from
+the measured ratio, and differs from it by less than `0.004`. -/
+theorem equation14 :
+    |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.000005 ∧ |C₃ - 3.179| < 0.004 :=
+  ⟨Metropolis1953.equation14.1, Metropolis1953.equation14.2, equation14_C₃_exact⟩
 
 end Rigid
 

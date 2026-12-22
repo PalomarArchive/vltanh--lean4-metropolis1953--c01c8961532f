@@ -37,6 +37,7 @@ Alamos, which has the numbers of the equations of the journal. The main results 
 
 * `C₄` has the factor `8 π⁴ / 135`. The paper prints `8 π³ / 135`, which does not give its value
   `3.38`.
+* The ratio `0.752` is `A₄,₆ / A₄,₅`, printed `A₄,₆ / A₄,₄` (`measured_ratio`).
 * `canonical_limit` has the hypothesis that a system can stay in its state, which holds for the
   moves of the paper; without it the ensemble can oscillate.
 * `rigid_not_ergodic` contradicts, for large rigid spheres, the sentence "Since this is true of all
@@ -338,15 +339,25 @@ theorem equation13 {d₀ : ℝ} (hd : 0 < d₀) :
         |P a * a - 1 - (C₁ * x + C₂ * x ^ 2 + C₃ * x ^ 3 + C₄ * x ^ 4)| ≤ K * x ^ 5 := by
   sorry
 
-/-- **The cluster integrals in closed form** (p. 14), for the triangle, the square and the square
-with a diagonal. -/
+/-- **The cluster integrals of three and four particles in closed form** (pp. 14 and 15), for the
+triangle, the square, the square with a diagonal and the square with both diagonals. The paper
+calculated the first three algebraically and measured the last one, and prints none of these values.
+-/
 theorem closed_forms :
     A33 = 1 - 3 * √3 / (4 * Real.pi) ∧ A44 = 1 - 16 / (3 * Real.pi ^ 2) ∧
-      A45 = 1 - √3 / Real.pi - 5 / (6 * Real.pi ^ 2) := by
+      A45 = 1 - √3 / Real.pi - 5 / (6 * Real.pi ^ 2) ∧
+      A46 = 1 - 3 * √3 / (2 * Real.pi) + 1 / Real.pi ^ 2 := by
   sorry
 
-/-- **Equation (14)** (p. 15), the first two coefficients. -/
-theorem equation14 : |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.000005 := by
+/-- **The measured ratio** (p. 15): `0.752 (± 0.002)` is `A₄,₆ / A₄,₅`. The paper prints it as
+`A₄,₆ / A₄,₄`, which is less than `0.6`. -/
+theorem measured_ratio : |A46 / A45 - 0.752| < 0.002 ∧ A46 / A44 < 0.6 := by
+  sorry
+
+/-- **Equation (14)** (p. 15), the first three coefficients. The third is `3.179` in the paper, from
+the measured ratio, and differs from it by less than `0.004`. -/
+theorem equation14 :
+    |C₁ - 1.813799| < 0.0000005 ∧ |C₂ - 2.57269| < 0.000005 ∧ |C₃ - 3.179| < 0.004 := by
   sorry
 
 end Rigid

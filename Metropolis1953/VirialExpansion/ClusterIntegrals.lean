@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import Metropolis1953.Basic.Relabelling
 public import Metropolis1953.External.Mayer1940.RigidDisks
 public import Metropolis1953.VirialExpansion.Diagrams
 
@@ -13,7 +14,7 @@ irreducible integrals of Mayer's theory as sums of them. -/
 
 namespace Metropolis1953
 
-open Finset MeasureTheory ProbabilityTheory
+open Finset MeasureTheory ProbabilityTheory RelativePositions
 
 /-- The bond condition: the points `u` and `v` of the plane are at a distance less than `d`. -/
 private def Near (d : ℝ) (u v : Fin 2 → ℝ) : Prop := √(∑ k, (u k - v k) ^ 2) < d
@@ -41,24 +42,6 @@ private theorem measurableSet_near {α : Type*} [MeasurableSpace α] (d : ℝ) {
   measurableSet_lt (by fun_prop) measurable_const
 
 variable {n : ℕ}
-
-/-- The positions of the particles `0, …, n`, with the particle `0` at the origin. -/
-private def positions (y : Fin n → Fin 2 → ℝ) : Fin (n + 1) → Fin 2 → ℝ := Fin.cons 0 y
-
-@[simp] private theorem positions_zero (y : Fin n → Fin 2 → ℝ) : positions y 0 = 0 := rfl
-
-@[simp] private theorem positions_succ (y : Fin n → Fin 2 → ℝ) (i : Fin n) :
-    positions y i.succ = y i := rfl
-
-private theorem positions_smul (c : ℝ) (y : Fin n → Fin 2 → ℝ) :
-    positions (c • y) = c • positions y := by
-  ext i k
-  refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp
-
-private theorem positions_add (y z : Fin n → Fin 2 → ℝ) :
-    positions (y + z) = positions y + positions z := by
-  ext i k
-  refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp
 
 private theorem measurable_positions (i : Fin (n + 1)) :
     Measurable fun y : Fin n → Fin 2 → ℝ ↦ positions y i := by
@@ -101,52 +84,6 @@ private theorem bondedVolume_eq (b : List (Fin (n + 1) × Fin (n + 1))) :
   rw [this]
   rfl
 
-/-- The positions relative to the particle `σ 0`, after the permutation `σ` of the particles. -/
-private def relabel (σ : Equiv.Perm (Fin (n + 1))) :
-    (Fin n → Fin 2 → ℝ) →ₗ[ℝ] (Fin n → Fin 2 → ℝ) where
-  toFun y i := positions y (σ i.succ) - positions y (σ 0)
-  map_add' y z := by
-    ext i k
-    simp only [positions_add, Pi.add_apply, Pi.sub_apply]
-    ring
-  map_smul' c y := by
-    ext i k
-    simp only [positions_smul, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, RingHom.id_apply]
-    ring
-
-private theorem positions_relabel (σ : Equiv.Perm (Fin (n + 1))) (y : Fin n → Fin 2 → ℝ)
-    (i : Fin (n + 1)) : positions (relabel σ y) i = positions y (σ i) - positions y (σ 0) := by
-  refine Fin.cases ?_ (fun i ↦ ?_) i
-  · simp
-  · rfl
-
-private theorem relabel_mul (σ τ : Equiv.Perm (Fin (n + 1))) :
-    relabel (σ * τ) = relabel τ ∘ₗ relabel σ := by
-  refine LinearMap.ext fun y ↦ funext fun i ↦ ?_
-  change positions y ((σ * τ) i.succ) - positions y ((σ * τ) 0) =
-    positions (relabel σ y) (τ i.succ) - positions (relabel σ y) (τ 0)
-  rw [positions_relabel, positions_relabel, sub_sub_sub_cancel_right]
-  rfl
-
-private theorem relabel_pow (σ : Equiv.Perm (Fin (n + 1))) (m : ℕ) :
-    relabel (σ ^ m) = relabel σ ^ m := by
-  induction m with
-  | zero =>
-    refine LinearMap.ext fun y ↦ funext fun i ↦ ?_
-    change positions y i.succ - positions y 0 = y i
-    simp
-  | succ m ih => rw [pow_succ, relabel_mul, ih, pow_succ']; rfl
-
-/-- The change to the positions relative to another particle preserves the volume: it has a finite
-order, so that its determinant is `1` or `-1`. -/
-private theorem abs_det_relabel (σ : Equiv.Perm (Fin (n + 1))) :
-    |LinearMap.det (relabel σ)| = 1 := by
-  have h : relabel σ ^ orderOf σ = 1 := by
-    rw [← relabel_pow, pow_orderOf_eq_one, ← pow_zero σ, relabel_pow, pow_zero]
-  have h' := congrArg (fun f ↦ |LinearMap.det f|) h
-  simp only [map_pow, map_one, abs_pow, abs_one] at h'
-  exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) (orderOf_pos σ).ne').mp h'
-
 private theorem volume_region_congr {G H : SimpleGraph (Fin (n + 1))} (φ : G ≃g H) :
     volume (region G) = volume (region H) := by
   have hpre : relabel φ.toEquiv ⁻¹' region G = region H := by
@@ -158,12 +95,7 @@ private theorem volume_region_congr {G H : SimpleGraph (Fin (n + 1))} (φ : G �
       obtain ⟨j, rfl⟩ := φ.surjective j
       exact h i j (φ.map_adj_iff.mp hij)
     · exact fun h i j hij ↦ h _ _ (φ.map_adj_iff.mpr hij)
-  have hdet := abs_det_relabel φ.toEquiv
-  have h0 : LinearMap.det (relabel φ.toEquiv) ≠ 0 := by
-    intro h
-    simp [h] at hdet
-  rw [← hpre, Measure.addHaar_preimage_linearMap volume h0, abs_inv, hdet]
-  simp
+  rw [← hpre, volume_preimage_relabel]
 
 /-- **The cluster integral for the diameter `d`** (`V:cluster-integrals`), p. 14: the volume for
 which the bonds are established, with one particle fixed, divided by `(π d²)ⁿ`, does not depend on
