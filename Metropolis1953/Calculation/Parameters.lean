@@ -5,8 +5,8 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-! # Section III B: the lattice and the parameters of the calculation
 
-The calculation has 224 particles in the unit square, at first in a trigonal lattice. The diameter `d₀` is
-given by the auxiliary parameter `ν`, equation (11), and compared with the close packing. -/
+The calculation has 224 particles in the unit square, at first in a trigonal lattice. The diameter
+`d₀` is given by the auxiliary parameter `ν`, equation (11), and compared with the close packing. -/
 
 @[expose] public section
 
@@ -100,9 +100,9 @@ private theorem near_iff {n : ℕ} (h : (n = 256 ∨ n = 260) ∨ 772 ≤ n) :
     refine ⟨iff_of_false (fun h2 ↦ ?_) (by lia), .inr (.inr (by linarith))⟩
     linarith [(abs_lt.1 h2).2]
 
-/-- **Six nearest neighbours** (`IIIB:lattice`), p. 10: each particle of the lattice has six neighbours at
-distances that differ from `d = 1 / 14` by less than `0.001`, and the distance of all other particles
-is more than `0.12`. -/
+/-- **Six nearest neighbours** (`IIIB:lattice`), p. 10: each particle of the lattice has six
+neighbours at distances that differ from `d = 1 / 14` by less than `0.001`, and the distance of all
+other particles is more than `0.12`. -/
 theorem trigonalLattice_neighbours (p : Fin 16 × Fin 14) :
     #{q | q ≠ p ∧ |minDist (trigonalLattice p) (trigonalLattice q) - 1 / 14| < 1 / 1000} = 6 ∧
       ∀ q ≠ p, |minDist (trigonalLattice p) (trigonalLattice q) - 1 / 14| < 1 / 1000 ∨
@@ -119,7 +119,8 @@ theorem trigonalLattice_neighbours (p : Fin 16 × Fin 14) :
     rw [h1, or_assoc]
     exact h2
 
-/-- The spheres of the lattice do not overlap when their diameter is at most `1 / 14` (`IIIB:lattice`). -/
+/-- The spheres of the lattice do not overlap when their diameter is at most `1 / 14`
+(`IIIB:lattice`). -/
 theorem trigonalLattice_noOverlap {d₀ : ℝ} (hd : d₀ ≤ 1 / 14) {p q : Fin 16 × Fin 14} (h : p ≠ q) :
     d₀ ≤ minDist (trigonalLattice p) (trigonalLattice q) := by
   have h1 : 256 ≤ sqDist (rowParity p) (q - p) := by
@@ -131,8 +132,8 @@ theorem trigonalLattice_noOverlap {d₀ : ℝ} (hd : d₀ ≤ 1 / 14) {p q : Fin
   rw [minDist_eq]
   linarith
 
-/-- **The unit cell of the close packing** (`IIIB:cell`), p. 11: a parallelogram with the interior angle
-`60°`, the side `d₀` and the altitude `√3 / 2 d₀`, so with the area `√3 / 2 d₀²`. -/
+/-- **The unit cell of the close packing** (`IIIB:cell`), p. 11: a parallelogram with the interior
+angle `60°`, the side `d₀` and the altitude `√3 / 2 d₀`, so with the area `√3 / 2 d₀²`. -/
 theorem unitCell {d₀ : ℝ} (hd : 0 < d₀) :
     let a : EuclideanSpace ℝ (Fin 2) := !₂[d₀, 0]
     let b : EuclideanSpace ℝ (Fin 2) := !₂[d₀ / 2, √3 / 2 * d₀]
@@ -162,10 +163,11 @@ theorem unitCell {d₀ : ℝ} (hd : 0 < d₀) :
       ring
     rw [h, abs_of_nonneg (by positivity)]
 
-/-- The spheres of diameter `d₀` at the corners of the unit cells touch, and do not overlap: the distance
-of two different corners is at least `d₀` (`IIIB:cell`). -/
+/-- The spheres of diameter `d₀` at the corners of the unit cells touch, and do not overlap: the
+distance of two different corners is at least `d₀` (`IIIB:cell`). -/
 theorem unitCell_noOverlap {d₀ : ℝ} (hd : 0 < d₀) {j k : ℤ} (h : (j, k) ≠ 0) :
-    d₀ ≤ ‖(j : ℝ) • (!₂[d₀, 0] : EuclideanSpace ℝ (Fin 2)) + (k : ℝ) • !₂[d₀ / 2, √3 / 2 * d₀]‖ := by
+    d₀ ≤ ‖(j : ℝ) • (!₂[d₀, 0] : EuclideanSpace ℝ (Fin 2)) +
+      (k : ℝ) • !₂[d₀ / 2, √3 / 2 * d₀]‖ := by
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   -- the quadratic form of the lattice is at least one
   have hjk : 1 ≤ j ^ 2 + j * k + k ^ 2 := by
@@ -192,8 +194,8 @@ theorem unitCell_noOverlap {d₀ : ℝ} (hd : 0 < d₀) {j k : ℤ} (h : (j, k) 
 /-- The forbidden distance `d₀ = d (1 - 2^(ν - 8))` with `d = 1 / 14`, equation (11)a. -/
 noncomputable def diameter (ν : ℝ) : ℝ := 1 / 14 * (1 - 2 ^ (ν - 8))
 
-/-- The ratio `A / A₀` of the unit area to the area `A₀ = 224 (√3 / 2) d₀²` of the particles in the close
-packing. -/
+/-- The ratio `A / A₀` of the unit area to the area `A₀ = 224 (√3 / 2) d₀²` of the particles in the
+close packing. -/
 noncomputable def areaRatio (ν : ℝ) : ℝ := 1 / (224 * (√3 / 2 * diameter ν ^ 2))
 
 /-- **Equation (11)b** (`eq:11`), p. 11: `A / A₀ = 1 / (c (1 - 2^(ν - 8))²)` with `c = 4 √3 / 7`. -/

@@ -6,8 +6,9 @@ public import Metropolis1953.Method.Energy
 
 /-! # Section III A: the velocities
 
-For any potential that does not depend on the velocities the velocity distribution is Maxwellian, hence
-isotropic (pp. 9 and 10), and the mean kinetic energy of `N` particles in the plane is `N k T`. -/
+For any potential that does not depend on the velocities the velocity distribution is Maxwellian,
+hence isotropic (pp. 9 and 10), and the mean kinetic energy of `N` particles in the plane is
+`N k T`. -/
 
 @[expose] public section
 
@@ -107,8 +108,8 @@ private lemma integrable_exp_momentum {c : ℝ} (hc : 0 < c) :
   exact Integrable.fintype_prod (f := fun (_ : Fin D) (t : ℝ) ↦ Real.exp (-c⁻¹ * t ^ 2))
     fun _ ↦ integrable_exp_neg_mul_sq (inv_pos.mpr hc)
 
-/-- **The Maxwellian distribution** (`IIIA:maxwell`), pp. 9 and 10: whatever the potential, the momentum
-of a particle has the density proportional to `exp (-|p|² / 2 m k T)`. -/
+/-- **The Maxwellian distribution** (`IIIA:maxwell`), pp. 9 and 10: whatever the potential, the
+momentum of a particle has the density proportional to `exp (-|p|² / 2 m k T)`. -/
 theorem phaseAverage_momentum {V : ℝ → ℝ} {kT m : ℝ} (hkT : 0 < kT) (hm : 0 < m)
     (hZ : (∫ x : Configuration D N L, Real.exp (-energy V x / kT)) ≠ 0) (i : Fin N)
     (g : (Fin D → ℝ) → ℝ) :
@@ -157,8 +158,8 @@ private lemma measurePreserving_rotation (θ : ℝ) : MeasurePreserving (rotatio
   ext p k
   fin_cases k <;> simp [rotation, Matrix.mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg]
 
-/-- **The velocities are isotropic** (`IIIA:isotropic`), p. 10: the distribution of the momentum of a
-particle in the plane is unchanged by every rotation. -/
+/-- **The velocities are isotropic** (`IIIA:isotropic`), p. 10: the distribution of the momentum of
+a particle in the plane is unchanged by every rotation. -/
 theorem phaseAverage_rotation {V : ℝ → ℝ} {kT m : ℝ} (hkT : 0 < kT) (hm : 0 < m)
     (hZ : (∫ x : Configuration 2 N L, Real.exp (-energy V x / kT)) ≠ 0) (i : Fin N)
     (g : (Fin 2 → ℝ) → ℝ) (θ : ℝ) :

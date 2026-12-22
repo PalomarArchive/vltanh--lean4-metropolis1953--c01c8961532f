@@ -74,10 +74,11 @@ theorem noOverlap_rigidRun {d₀ α : ℝ} {x₀ : Configuration D N L} (h₀ : 
     · exact h
     · exact ih
 
-/-- **No game of chance** (`II:rigid`), pp. 8 and 9: rigid spheres are the particles with the potential
-`K` for distances less than `d₀`, and zero from there on, where `K` is infinite. For every large enough
-`K` the general method makes the same moves as the method for rigid spheres. -/
-theorem run_eq_rigidRun {d₀ α kT : ℝ} (hkT : 0 < kT) {x₀ : Configuration D N L} (h₀ : NoOverlap d₀ x₀)
+/-- **No game of chance** (`II:rigid`), pp. 8 and 9: rigid spheres are the particles with the
+potential `K` for distances less than `d₀`, and zero from there on, where `K` is infinite. For every
+large enough `K` the general method makes the same moves as the method for rigid spheres. -/
+theorem run_eq_rigidRun {d₀ α kT : ℝ} (hkT : 0 < kT) {x₀ : Configuration D N L}
+    (h₀ : NoOverlap d₀ x₀)
     {u : ℕ → (Fin D → ℝ) × ℝ} (hu : ∀ m, 0 < (u m).2) (n : ℕ) :
     ∃ K₀, ∀ K ≥ K₀, run (fun r ↦ if r < d₀ then K else 0) kT α x₀ u n =
       rigidRun d₀ α x₀ (fun m ↦ (u m).1) n := by
@@ -334,12 +335,12 @@ private theorem orientation_threeSpheres_neg_one : orientation (threeSpheres (-1
   rw [circleRep_coe, circleRep_coe_of_neg, circleRep_coe_of_neg, circleRep_coe_of_neg,
     circleRep_coe_of_neg, circleRep_coe] <;> norm_num
 
-/-- **The method is not ergodic for all rigid spheres** (`II:reach`). For three spheres of diameter
-`0.51` in the periodic unit square, and a maximum displacement of at most `0.1`, there are a
-configuration and an open set of configurations without overlap which the method never reaches from it,
-even if configurations that differ by an interchange of the spheres are the same. Any two of the spheres
-differ in each coordinate by more than `0.1`, so the cyclic orders of the three coordinates in the two
-directions never change. -/
+/-- **The method is not ergodic for all rigid spheres** (`II:reach-rigid`). For three spheres of
+diameter `0.51` in the periodic unit square, and a maximum displacement of at most `0.1`, there are
+a configuration and an open set of configurations without overlap which the method never reaches
+from it, even if configurations that differ by an interchange of the spheres are the same. Any two
+of the spheres differ in each coordinate by more than `0.1`, so the cyclic orders of the three
+coordinates in the two directions never change. -/
 theorem rigid_not_ergodic {α : ℝ} (hα : 0 ≤ α) (hα' : α ≤ 1 / 10) :
     ∃ x₀ : Configuration 2 3 1, NoOverlap (51 / 100) x₀ ∧
       ∃ U : Set (Configuration 2 3 1), IsOpen U ∧ U.Nonempty ∧ (∀ x ∈ U, NoOverlap (51 / 100) x) ∧

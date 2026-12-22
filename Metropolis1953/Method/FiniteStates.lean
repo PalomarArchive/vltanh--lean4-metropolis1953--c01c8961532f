@@ -5,8 +5,8 @@ public import Metropolis1953.Defs
 /-! # Section II: the proof that the method chooses configurations with the canonical probability
 
 For simplicity the paper supposes that a system has a finite number of states (p. 7). An ensemble of
-systems is moved; `ν r` is the number of systems in the state `r`, and `P r s` the a priori probability
-that a move carries a system from `r` to `s`. -/
+systems is moved; `ν r` is the number of systems in the state `r`, and `P r s` the a priori
+probability that a move carries a system from `r` to `s`. -/
 
 @[expose] public section
 
@@ -51,8 +51,8 @@ private lemma exp_mul_allowed (r s : S) :
     congr 1
     ring
 
-/-- **Equation (5)** (`eq:5`), p. 8: for two states with `E s ≤ E r`, the net number of systems that move
-from `s` to `r` is `P_rs (ν_s exp (-(E_r - E_s) / kT) - ν_r)`. -/
+/-- **Equation (5)** (`eq:5`), p. 8: for two states with `E s ≤ E r`, the net number of systems that
+move from `s` to `r` is `P_rs (ν_s exp (-(E_r - E_s) / kT) - ν_r)`. -/
 theorem equation5 {P : Matrix S S ℝ} {r s : S} (hrs : r ≠ s) (hP : P r s = P s r) (hE : E s ≤ E r)
     (ν : S → ℝ) :
     ν s * transition E kT P s r - ν r * transition E kT P r s =
@@ -61,8 +61,8 @@ theorem equation5 {P : Matrix S S ℝ} {r s : S} (hrs : r ≠ s) (hP : P r s = P
   ring
 
 /-- **Equation (6)** (`eq:6`), p. 8: between any two states `r` and `s` with
-`ν_r / ν_s > exp (-E_r / kT) / exp (-E_s / kT)`, on the average more systems move from `r` to `s` than
-from `s` to `r`. -/
+`ν_r / ν_s > exp (-E_r / kT) / exp (-E_s / kT)`, on the average more systems move from `r` to `s`
+than from `s` to `r`. -/
 theorem equation6 {P : Matrix S S ℝ} {r s : S} (hP : P r s = P s r) (hpos : 0 < P r s)
     {ν : S → ℝ} (hν : 0 < ν s)
     (h : Real.exp (-E r / kT) / Real.exp (-E s / kT) < ν r / ν s) :
@@ -86,10 +86,11 @@ theorem equation6 {P : Matrix S S ℝ} {r s : S} (hP : P r s = P s r) (hpos : 0 
     rw [← mul_assoc, h1, one_mul] at h2
     nlinarith [mul_pos (hP ▸ hpos) (sub_pos.2 h2)]
 
-/-- The canonical ensemble is stationary: the same number of systems moves in both directions between any
-two states (`II:canonical`). -/
+/-- The canonical ensemble is stationary: the same number of systems moves in both directions
+between any two states (`II:balance`). -/
 theorem canonical_balance {P : Matrix S S ℝ} (hP : P.IsSymm) (r s : S) :
-    Real.exp (-E s / kT) * transition E kT P s r = Real.exp (-E r / kT) * transition E kT P r s := by
+    Real.exp (-E s / kT) * transition E kT P s r =
+      Real.exp (-E r / kT) * transition E kT P r s := by
   rcases eq_or_ne r s with rfl | hrs
   · rfl
   rw [transition_of_ne hrs, transition_of_ne hrs.symm, hP.apply r s, mul_left_comm,
@@ -349,14 +350,22 @@ private lemma exists_cycle_contraction (hkT : 0 < kT) {P : Fin N → Matrix S S 
   have h := hq _ hmem
   rwa [ensemble_smul, hsmul, ha2, inv_mul_le_iff₀ hd, mul_comm] at h
 
-/-- **The ensemble approaches the canonical distribution** (`II:canonical`), pp. 7 and 8. The a priori
-probabilities are symmetric, a system can stay in its state, and the method is ergodic: every state can
-be reached from every other one. Then the number of systems in the state `s` tends to the total number
-times `exp (-E_s / kT) / ∑ exp (-E_t / kT)`, whatever the ensemble was at first. -/
+/-- **The ensemble approaches the canonical distribution** (`II:canonical`), pp. 7 and 8. The a
+priori probabilities are symmetric, a system can stay in its state, and the method is ergodic: every
+state can be reached from every other one. Then the number of systems in the state `s` tends to the
+total number times `exp (-E_s / kT) / ∑ exp (-E_t / kT)`, whatever the ensemble was at first.
+
+Departure from the paper: it deduces the limit from equation (6) and the ergodicity alone, which do
+not give it (`canonical_limit_needs_stay`). The proof here measures the deviation of an ensemble `ν`
+from the canonical one, `c w_s` with `w_s = exp (-E_s / kT)`, by the sum of `(ν_s - c w_s)² / w_s`.
+Because the canonical ensemble is balanced between any two states, no move increases this sum, and a
+cycle of the moves of all particles leaves it unchanged only if the ratios `ν_s / w_s` are equal for
+any two states between which a move is possible, hence for all states. -/
 theorem canonical_limit (hkT : 0 < kT) {P : Fin N → Matrix S S ℝ}
     (hP : ∀ i, P i ∈ Matrix.rowStochastic ℝ S) (hsymm : ∀ i, (P i).IsSymm)
     (hstay : ∀ i r, 0 < P i r r)
-    (hergodic : ∀ r s, Relation.ReflTransGen (fun r s ↦ ∃ i, 0 < P i r s) r s) (ν₀ : S → ℝ) (s : S) :
+    (hergodic : ∀ r s, Relation.ReflTransGen (fun r s ↦ ∃ i, 0 < P i r s) r s)
+    (ν₀ : S → ℝ) (s : S) :
     Tendsto (fun n ↦ ensemble E kT P ν₀ n s) atTop
       (𝓝 ((∑ t, ν₀ t) * (Real.exp (-E s / kT) / ∑ t, Real.exp (-E t / kT)))) := by
   obtain ⟨q, hq0, hq1, hq⟩ := exists_cycle_contraction (E := E) hkT hP hsymm hstay hergodic
@@ -406,15 +415,16 @@ theorem canonical_limit (hkT : 0 < kT) {P : Fin N → Matrix S S ℝ}
   simp only [sub_add_cancel, zero_add] at h
   rwa [show (∑ t, ν₀ t) * (w s / ∑ t, w t) = c * w s by rw [hc]; ring]
 
-/-- The hypothesis that a system can stay in its state is needed (`II:canonical`): with two states of the
-same energy and moves that always change the state, equations (5) and (6) hold and the method is ergodic,
-but the ensemble oscillates. In the paper's game the square of the possible displacements contains the
-old position. -/
+/-- The hypothesis that a system can stay in its state is needed (`II:canonical-stay`): with two
+states of the same energy and moves that always change the state, equations (5) and (6) hold and the
+method is ergodic, but the ensemble oscillates. In the paper's game the square of the possible
+displacements contains the old position. -/
 theorem canonical_limit_needs_stay :
     ∃ P : Fin 1 → Matrix Bool Bool ℝ, (∀ i, P i ∈ Matrix.rowStochastic ℝ Bool) ∧
       (∀ i, (P i).IsSymm) ∧
       (∀ r s, Relation.ReflTransGen (fun r s ↦ ∃ i, 0 < P i r s) r s) ∧
-      ∃ ν₀ : Bool → ℝ, ∀ s, ¬ ∃ l, Tendsto (fun n ↦ ensemble (fun _ ↦ 0) 1 P ν₀ n s) atTop (𝓝 l) := by
+      ∃ ν₀ : Bool → ℝ, ∀ s,
+        ¬ ∃ l, Tendsto (fun n ↦ ensemble (fun _ ↦ 0) 1 P ν₀ n s) atTop (𝓝 l) := by
   refine ⟨fun _ ↦ Matrix.of fun r s ↦ if r = s then 0 else 1, fun _ ↦ ?_, fun _ ↦ ?_, ?_,
     fun s ↦ if s then 1 else 0, ?_⟩
   · rw [Matrix.mem_rowStochastic_iff_sum]
@@ -462,8 +472,8 @@ theorem canonical_limit_needs_stay :
   cases s <;> simp at h1'
 
 /-- **A forbidden move counts the old configuration again** (`II:recount`), p. 8. If only the
-configurations after allowed moves were counted, a state `s` of the canonical ensemble would be counted
-with the frequency `exp (-E_s / kT)` times the chance that a move out of `s` is allowed. -/
+configurations after allowed moves were counted, a state `s` of the canonical ensemble would be
+counted with the frequency `exp (-E_s / kT)` times the chance that a move out of `s` is allowed. -/
 theorem recount {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hsymm : P.IsSymm) (s : S) :
     ∑ r, Real.exp (-E r / kT) * (P r s * allowed E kT r s) =
       Real.exp (-E s / kT) * (1 - ∑ t, P s t * (1 - allowed E kT s t)) := by
@@ -497,9 +507,9 @@ section Lattice
 variable {D m : ℕ} [NeZero m]
 
 /-- The a priori probabilities of a move of the particle `i` when the coordinates are multiples of a
-smallest step, as in a machine with a finite number of digits: each coordinate of the particle changes by
-one of the numbers `-a, …, a` of steps, all with the same probability. There are `m` steps on a side of
-the periodic square. -/
+smallest step, as in a machine with a finite number of digits: each coordinate of the particle
+changes by one of the numbers `-a, …, a` of steps, all with the same probability. There are `m`
+steps on a side of the periodic square. -/
 noncomputable def latticeMove (a : ℕ) (i : Fin N) :
     Matrix (Fin N → Fin D → ZMod m) (Fin N → Fin D → ZMod m) ℝ :=
   Matrix.of fun r s ↦ (#{z : Fin D → Set.Icc (-a : ℤ) a |
@@ -582,9 +592,10 @@ private lemma latticeMove_ergodic {a : ℕ} (ha : 0 < a) (r s : Fin N → Fin D 
     exact sum_induction _ R hadd hzero fun i _ ↦ sum_induction _ R hadd hzero fun k _ ↦ hnsmul _ i k
   simpa using hall (s - r) r
 
-/-- **The method on a lattice of positions** (`II:canonical`, `II:reach`): the a priori probabilities are
-symmetric, a particle can stay, and it reaches any other point in a finite number of moves (p. 7). For
-every energy the numbers of the systems in the states tend to those of the canonical ensemble. -/
+/-- **The method on a lattice of positions** (`II:canonical-lattice`): the a priori probabilities
+are symmetric, a particle can stay, and it reaches any other point in a finite number of moves (p.
+7). For every energy the numbers of the systems in the states tend to those of the canonical
+ensemble. -/
 theorem lattice_canonical_limit (hkT : 0 < kT) {a : ℕ} (ha : 0 < a)
     (E : (Fin N → Fin D → ZMod m) → ℝ) (ν₀ : (Fin N → Fin D → ZMod m) → ℝ)
     (s : Fin N → Fin D → ZMod m) :

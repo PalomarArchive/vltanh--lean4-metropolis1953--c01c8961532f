@@ -9,8 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-! # Section III A: the mean force on a particle
 
-The collisions of the spheres are represented by those of a particle of radius `d₀` with point particles
-of the density `n` around it (p. 9). -/
+The collisions of the spheres are represented by those of a particle of radius `d₀` with point
+particles of the density `n` around it (p. 9). -/
 
 @[expose] public section
 
@@ -21,7 +21,8 @@ open MeasureTheory
 /-- **Elastic recoil** (`eq:8`), p. 9: a point particle of mass `m` that recoils elastically from a
 particle at rest, along the unit radius vector `e`, gives it the impulse `2 m v cos φ`, twice the
 component of its momentum along `e`. -/
-theorem elastic_recoil {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' : Fin 2 → ℝ} (he : ∑ c, e c ^ 2 = 1)
+theorem elastic_recoil {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' : Fin 2 → ℝ}
+    (he : ∑ c, e c ^ 2 = 1)
     (hv : ∀ c, m * v' c = m * v c - J * e c) (hel : ∑ c, v' c ^ 2 = ∑ c, v c ^ 2) :
     J = 2 * m * ∑ c, v c * e c := by
   have hv' : ∀ c, v' c = v c - J / m * e c := fun c ↦ by
@@ -38,8 +39,8 @@ theorem elastic_recoil {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' : Fin 2 �
   rw [div_eq_iff hm.ne'] at h
   linear_combination h
 
-/-- In an elastic collision of two particles of the same mass `m` the impulse is `m` times the component
-of the relative velocity along the line of centres (`eq:8`). -/
+/-- In an elastic collision of two particles of the same mass `m` the impulse is `m` times the
+component of the relative velocity along the line of centres (`eq:8`). -/
 theorem elastic_collision {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' w w' : Fin 2 → ℝ}
     (he : ∑ c, e c ^ 2 = 1) (hv : ∀ c, m * v' c = m * v c - J * e c)
     (hw : ∀ c, m * w' c = m * w c + J * e c)
@@ -64,8 +65,8 @@ theorem elastic_collision {m J : ℝ} (hm : 0 < m) (hJ : J ≠ 0) {e v v' w w' :
   rw [div_eq_iff hm.ne'] at h
   linear_combination h
 
-/-- **Equation (8)** (`eq:8`), pp. 9 and 10, for one speed `v`: in the time `Δt` the particles in an area
-`2 π d₀ v cos φ Δt` collide, each with the average force `2 m v cos φ / Δt`. All angles `φ` in
+/-- **Equation (8)** (`eq:8`), pp. 9 and 10, for one speed `v`: in the time `Δt` the particles in an
+area `2 π d₀ v cos φ Δt` collide, each with the average force `2 m v cos φ / Δt`. All angles `φ` in
 `(-π, π)` are equally probable, and those with `|φ| < π / 2` give collisions. The mean force is
 `m v² π d₀ n`. -/
 theorem equation8 (m v d₀ n : ℝ) {Δt : ℝ} (hΔ : Δt ≠ 0) :
@@ -82,8 +83,10 @@ theorem equation8 (m v d₀ n : ℝ) {Δt : ℝ} (hΔ : Δt ≠ 0) :
   field_simp
   ring
 
-/-- The component of the velocity `v` along the unit vector with the angle `θ`, if it is positive. -/
-noncomputable def approach (v : Fin 2 → ℝ) (θ : ℝ) : ℝ := max 0 (v 0 * Real.cos θ + v 1 * Real.sin θ)
+/-- The component of the velocity `v` along the unit vector with the angle `θ`, if it is positive.
+-/
+noncomputable def approach (v : Fin 2 → ℝ) (θ : ℝ) : ℝ :=
+  max 0 (v 0 * Real.cos θ + v 1 * Real.sin θ)
 
 /-- The mean of `(v · e_θ)₊²` over a full turn is a quarter of `|v|²`: in the direction opposite to
 `e_θ` the positive part is the negative part of `v · e_θ`, so the integral over the full turn is
@@ -121,12 +124,10 @@ theorem integral_approach_sq (v : Fin 2 → ℝ) :
     integral_sin_mul_cos₁, Real.sin_pi, Real.sin_zero, Fin.sum_univ_two]
   ring
 
-set_option linter.unusedVariables false in
-/-- **Equation (8), averaged over the velocities** (`eq:8`), p. 10: for the velocity distribution `μ` of
-the point particles, the mean force is `m π d₀ n` times the mean square of the velocity. The points of
-the surface of the central particle are at the angles `θ`. -/
-theorem equation8_mean (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProbabilityMeasure μ]
-    (hμ : ∀ c, Integrable (fun v ↦ v c ^ 2) μ) :
+/-- **Equation (8), averaged over the velocities** (`eq:8`), p. 10: for the velocity distribution
+`μ` of the point particles, the mean force is `m π d₀ n` times the mean square of the velocity. The
+points of the surface of the central particle are at the angles `θ`. -/
+theorem equation8_mean (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProbabilityMeasure μ] :
     ∫ v, (∫ θ in (0 : ℝ)..(2 * Real.pi), n * d₀ * approach v θ * (2 * m * approach v θ)) ∂μ =
       m * (∫ v, ∑ c, v c ^ 2 ∂μ) * Real.pi * d₀ * n := by
   have h : ∀ v : Fin 2 → ℝ,
@@ -141,10 +142,10 @@ theorem equation8_mean (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProbab
   rw [integral_const_mul]
   ring
 
-/-- **The central particle moves too** (`eq:8`), p. 9. The paper takes it at rest for convenience. If
-both particles of a collision have velocities with the distribution `μ`, independent and with the mean
-zero, the relative velocity decides the rate of the collisions and the impulse, and the mean force is
-the same. -/
+/-- **The central particle moves too** (`eq:8`), p. 9. The paper takes it at rest for convenience.
+If both particles of a collision have velocities with the distribution `μ`, independent and with the
+mean zero, the relative velocity decides the rate of the collisions and the impulse, and the mean
+force is the same. -/
 theorem equation8_moving (m d₀ n : ℝ) (μ : Measure (Fin 2 → ℝ)) [IsProbabilityMeasure μ]
     (hμ : ∀ c, Integrable (fun v ↦ v c ^ 2) μ) (h0 : ∀ c, ∫ v, v c ∂μ = 0) :
     ∫ w, ∫ v, (∫ θ in (0 : ℝ)..(2 * Real.pi),

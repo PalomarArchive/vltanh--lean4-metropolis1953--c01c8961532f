@@ -5,9 +5,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-! # The virial theorem of Clausius
 
-R. Clausius, "Ueber einen auf die Wärme anwendbaren mechanischen Satz", Ann. Phys. 217 (1870), 124-130:
-in a stationary motion the mean kinetic energy is equal to the mean virial, `-1/2 ∑ X_i · r_i`, where
-`X_i` is the force on the particle `i` and `r_i` its position. -/
+R. Clausius, "Ueber einen auf die Wärme anwendbaren mechanischen Satz", Ann. Phys. 217 (1870),
+124-130: in a stationary motion the mean kinetic energy is equal to the mean virial,
+`-1/2 ∑ X_i · r_i`, where `X_i` is the force on the particle `i` and `r_i` its position. -/
 
 @[expose] public section
 
@@ -17,8 +17,9 @@ open Finset Filter Topology
 
 variable {N D : ℕ}
 
-/-- **The virial theorem.** For a motion with bounded positions `r` and velocities `v` under the
-continuous forces `X`, the time average of twice the kinetic energy plus `∑ X_i · r_i` tends to zero. -/
+/-- **The virial theorem** (`clausius:virial`). For a motion with bounded positions `r` and
+velocities `v` under the continuous forces `X`, the time average of twice the kinetic energy plus
+`∑ X_i · r_i` tends to zero. -/
 theorem virial_theorem {m : ℝ} {r v X : ℝ → Fin N → Fin D → ℝ}
     (hr : ∀ t i k, HasDerivAt (fun t ↦ r t i k) (v t i k) t)
     (hv : ∀ t i k, HasDerivAt (fun t ↦ m * v t i k) (X t i k) t)
