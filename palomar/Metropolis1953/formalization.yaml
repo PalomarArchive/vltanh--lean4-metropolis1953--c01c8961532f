@@ -55,10 +55,10 @@ sources:
     id: "Wiley, New York (1940)"
     type: "book"
     location: "pp. 277-291, https://archive.org/details/statisticalmecha029112mbp"
-    relationship: "background"
+    relationship: "adapts"
     note: >-
-      The virial expansion by irreducible diagrams, in Metropolis1953/External/Mayer1940, from the package
-      ClusterExpansion. The book replaces the logarithm of a sum by that of its largest term, a step
+      The virial expansion by irreducible diagrams, adapted to rigid discs in a periodic square, in the limit
+      of large systems, in Metropolis1953/External/Mayer1940, from the package ClusterExpansion. The book replaces the logarithm of a sum by that of its largest term, a step
       that it calls rigorous only for positive cluster integrals; the package proves the expansion for repulsive interactions by the
       arguments that its README names.
   - title: "Ueber einen auf die Wärme anwendbaren mechanischen Satz"
@@ -66,9 +66,10 @@ sources:
       - "Rudolf Clausius"
     type: "article"
     location: "Annalen der Physik 217, 124-130 (1870)"
-    relationship: "background"
+    relationship: "independently-proves"
     note: >-
-      The virial theorem, which the paper uses by name, in Metropolis1953/External/Clausius1870. Not read;
+      The virial theorem, which the paper uses by name, in Metropolis1953/External/Clausius1870, for a bounded
+      motion under forces that are continuous functions of the time. The article was not read; the theorem is
       proved from the mean of the derivative of a bounded quantity.
   - title: "Note on the Free Volume Equation of State for Hard Spheres"
     authors:
@@ -165,16 +166,20 @@ fidelity:
     Readings. The periodic square is a product of circles, in any dimension, and the distance of two
     particles is the shortest one between their images. The potential is a measurable real function
     that is bounded below at bounded distances; rigid spheres have definitions of their own. Equation
-    (4) is a limit for a large number of moves, with probability one. The pressure in equation (10) is kT
-    times the derivative of the logarithm of the configuration integral, and the density at the surface is
-    the limit of the mean density in thin rings. Equation (13) is an expansion for large systems. The other
+    (4) is a limit for a large number of moves: for each fixed observable that has a canonical average and
+    each initial configuration, it holds with probability one. The pressure in equation (10) is kT
+    times the derivative of the logarithm of the configuration integral. The density at the surface is a
+    limit over thin rings, in which the pairs are counted by the distance in the periodic square and the
+    area is that of the full ring in the Euclidean plane; without particles it is zero by convention. The
+    rule for rigid spheres is the limit of finite heights of the potential, for fixed random numbers with
+    xi_3 > 0 in every move and a fixed number of moves. Equation (13) is an expansion for large systems. The other
     readings are in docs/Metropolis1953/REPORT.md, Section 6.
 
 
     Statements. The claims that are false as printed are stated in the closest correct form: the
     convergence of the method for rigid spheres that are small enough for the square, their number and the
-    maximum displacement, with a counterexample to the ergodicity in general (E1); the approach to the
-    canonical distribution with the property that a system can stay in its state, with a counterexample
+    maximum displacement, with a counterexample to the ergodicity in general (E1); for finitely many
+    states, the approach to the canonical distribution with the property that a system can stay in its state, with a counterexample
     without it (E2); the signs of the
     forces in the virial theorem (E3); the constant of (11) (E4); the factor between the number of pairs
     and the density (E5); the factor 8 pi^4/135 of C_4 (E6); the ratio A_{4,6}/A_{4,5} for the printed
@@ -220,7 +225,7 @@ alignment:
       lean: "Metropolis1953Challenge.equation4"
       module: "Metropolis1953.Challenge"
       status: "proved"
-      note: "the averages along the moves tend to the canonical averages with probability one"
+      note: "for each fixed observable with a canonical average and each initial configuration, the average along the moves tends to it with probability one"
     - source: "Section II, pp. 7-9"
       lean: "Metropolis1953Challenge.rigid_convergence"
       module: "Metropolis1953.Challenge"
@@ -235,7 +240,7 @@ alignment:
       lean: "Metropolis1953Challenge.equation10"
       module: "Metropolis1953.Challenge"
       status: "proved"
-      note: "the equation of state in the canonical ensemble; the density at the surface is proved to exist"
+      note: "the equation of state in the canonical ensemble; the density at the surface, for the area of the full ring in the Euclidean plane, is proved to exist"
     - source: "Equation (13), p. 14"
       lean: "Metropolis1953Challenge.equation13"
       module: "Metropolis1953.Challenge"

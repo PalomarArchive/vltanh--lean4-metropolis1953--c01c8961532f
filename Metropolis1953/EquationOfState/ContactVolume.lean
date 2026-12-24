@@ -10,7 +10,7 @@ public import Metropolis1953.EquationOfState.PeriodicSquare
 
 In the unit square the volume `z(δ)` of the configurations with all the distances at least `δ` has
 the derivative `- π δ N n z(δ)`, where `n` is the density of the other particles at the surface of a
-particle.
+particle, for the area of the full ring in the Euclidean plane (`densityNearContact`).
 
 A growth of the diameter excludes the configurations with a pair of particles in a thin shell. Two
 pairs are in the shell in a volume of the second order. For one pair, the volume is an integral over
@@ -717,7 +717,7 @@ private theorem tendsto_densityNearContact_unit (N : ℕ) {δ : ℝ} (hδ : 0 < 
 
 /-- **The derivative of the volume of the configurations without overlap**: in the unit square it is
 `- π δ N n z(δ)`, where `n` is the limit of the density of the other particles at the surface of a
-particle. -/
+particle, for the area of the full ring in the Euclidean plane (`densityNearContact`). -/
 theorem exists_hasDerivAt_volume_noOverlap (N : ℕ) {δ : ℝ} (hδ : 0 < δ)
     (hz : 0 < configurationIntegral N δ 1) :
     ∃ n, Tendsto (densityNearContact N δ 1) (𝓝[>] 0) (𝓝 n) ∧

@@ -9,7 +9,8 @@ public import Metropolis1953.EquationOfState.ContactVolume
 
 The pressure is `kT` times the derivative of the logarithm of the configuration integral with
 respect to the area. Equation (10) gives it by the density `n` of the other particles at the surface
-of a particle. -/
+of a particle, the limit of `densityNearContact`, in which the pairs are counted by their distance
+in the periodic square and the area is that of the full ring in the Euclidean plane. -/
 
 @[expose] public section
 
@@ -90,6 +91,11 @@ theorem densityNearContact_scaling (N : ℕ) (d₀ : ℝ) {L : ℝ} (hL : 0 < L)
 without overlap have a positive volume, the average density of the other particles near the surface
 of a particle has a limit `n` at the surface, and the pressure `P = kT d(log Z) / dA` satisfies
 `P A = N kT (1 + π d₀² n / 2)`.
+
+The density is `densityNearContact`: the pairs are counted by their distance in the periodic square,
+and their number is divided by the area of the full ring in the Euclidean plane, also when a part of
+the ring lies outside the square. For `N = 0` there is no surface; the density is zero by the
+convention `x / 0 = 0`, and the pressure is zero.
 
 Departure from the paper: it derives the equation for the motion of the spheres, from the virial
 theorem and the mean force of the collisions, and that argument is `RigidMotion.equation10`. The

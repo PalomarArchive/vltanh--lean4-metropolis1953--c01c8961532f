@@ -130,8 +130,11 @@ noncomputable def configurationIntegral (N : ℕ) (d₀ L : ℝ) : ℝ := volume
 
 open scoped Classical in
 /-- The average density of the other particles at a distance between `d₀` and `d₀ + ε` from a
-particle: the canonical average of the number of these pairs, divided by `N` and by the area of the
-ring. -/
+particle: the canonical average of the number of these ordered pairs, divided by `N` and by the area
+of the ring. The pairs are counted by their distance `minDist` in the periodic square. The area is
+that of the full ring in the Euclidean plane, `π (d₀ + ε)² - π d₀²`. For `d₀ + ε ≤ L / 2` the
+positions at these distances in the periodic square have the same area; beyond `L / 2` they have a
+smaller one, which is not used here. For `N = 0` the density is zero, by `x / 0 = 0`. -/
 noncomputable def densityNearContact (N : ℕ) (d₀ L ε : ℝ) : ℝ :=
   (∫ x in allowedRegion N d₀ L, (#{p : Fin N × Fin N | p.1 ≠ p.2 ∧
       minDist (fun k ↦ (x p.1 k : AddCircle L)) (fun k ↦ (x p.2 k : AddCircle L)) < d₀ + ε} : ℝ)) /

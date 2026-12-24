@@ -30,7 +30,7 @@ Alamos, which has the numbers of the equations of the journal. The main results 
 * `kT` is one number, the temperature times Boltzmann's constant.
 * `μ.real B` is the measure of `B` as a real number, `μ[|B]` is the conditional probability,
   `∀ᵐ u ∂μ` means with probability one, and `B.indicator 1` is one on `B` and zero elsewhere.
-* For real numbers Lean has `x / 0 = 0`.
+* For real numbers Lean has `x / 0 = 0`. So `densityNearContact` is zero for `N = 0`.
 * The cluster integrals `A_{i,k}` are normalized so that the diameter is `1`; particles have bonds
   as in Fig. 6, with the particles numbered from `0`.
 
@@ -39,8 +39,10 @@ Alamos, which has the numbers of the equations of the journal. The main results 
 * `C₄` has the factor `8 π⁴ / 135`. The paper prints `8 π³ / 135`, which does not give its value
   `3.38`. That value is measured, and `equation14` does not state it.
 * The ratio `0.752` is `A₄,₆ / A₄,₅`, printed `A₄,₆ / A₄,₄` (`measured_ratio`).
-* `canonical_limit` has the hypothesis that a system can stay in its state, which holds for the
-  moves of the paper; without it the ensemble can oscillate.
+* `canonical_limit` has the hypothesis that a system can stay in its state; without it the ensemble
+  can oscillate. The hypothesis holds for moves on a finite lattice of positions, where the
+  displacement zero has a positive probability. In the continuous square that probability is zero,
+  and `convergence` does not use the hypothesis.
 * `rigid_not_ergodic` contradicts, for large rigid spheres, the sentence "Since this is true of all
   particles we may reach any point in configuration space" (p. 7). `rigid_convergence` is the
   convergence for spheres that are small enough for the square, their number and the maximum
@@ -51,7 +53,8 @@ Alamos, which has the numbers of the equations of the journal. The main results 
   particle is at the origin, in all the cluster integrals.
 * The paper derives (10) from the virial theorem of Clausius and the collisions of the spheres. In
   `equation10` the pressure is `kT` times the derivative of the logarithm of the configuration
-  integral with respect to the area.
+  integral with respect to the area, and the density at the surface is for the area of the full ring
+  in the Euclidean plane.
 * `equation13` is in the limit of large systems, which the paper does not mention. The pressure in
   it, divided by `kT`, is the derivative of the limit of `log (Z / N!) / N`. -/
 
@@ -169,8 +172,11 @@ noncomputable def configurationIntegral (N : ℕ) (d₀ L : ℝ) : ℝ := volume
 
 open scoped Classical in
 /-- The average density of the other particles at a distance between `d₀` and `d₀ + ε` from a
-particle: the canonical average of the number of these pairs, divided by `N` and by the area of the
-ring. -/
+particle: the canonical average of the number of these ordered pairs, divided by `N` and by the area
+of the ring. The pairs are counted by their distance `minDist` in the periodic square. The area is
+that of the full ring in the Euclidean plane, `π (d₀ + ε)² - π d₀²`. For `d₀ + ε ≤ L / 2` the
+positions at these distances in the periodic square have the same area; beyond `L / 2` they have a
+smaller one, which is not used here. For `N = 0` the density is zero, by `x / 0 = 0`. -/
 noncomputable def densityNearContact (N : ℕ) (d₀ L ε : ℝ) : ℝ :=
   (∫ x in allowedRegion N d₀ L, (#{p : Fin N × Fin N | p.1 ≠ p.2 ∧
       minDist (fun k ↦ (x p.1 k : AddCircle L)) (fun k ↦ (x p.2 k : AddCircle L)) < d₀ + ε} : ℝ)) /
@@ -273,9 +279,10 @@ theorem convergence {V : ℝ → ℝ} (hV : Measurable V)
         C * r ^ n := by
   sorry
 
-/-- **Equation (4)** (p. 6): the mean of a property `F` over the configurations after the moves, in
-which a configuration is counted again when a move is forbidden, tends to the canonical average of
-`F`, for every configuration at first and every `F` that has a canonical average. -/
+/-- **Equation (4)** (p. 6): for each fixed property `F` that has a canonical average and each
+configuration `x₀` at first, with probability one the mean of `F` over the configurations after the
+moves, in which a configuration is counted again when a move is forbidden, tends to the canonical
+average of `F`. The event of probability one may depend on `F` and `x₀`. -/
 theorem equation4 {V : ℝ → ℝ} (hV : Measurable V)
     (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α)
     {F : Configuration D N L → ℝ} (hF : Measurable F)
@@ -318,7 +325,11 @@ section Rigid
 /-- **Equation (10)** (p. 10), the equation of state of `N` rigid spheres of diameter `d₀` in a
 periodic square of area `A`, when the configurations without overlap have a positive volume: the
 average density of the other particles near the surface of a particle has a limit `n` at the
-surface, and the pressure `P = kT d(log Z) / dA` satisfies `P A = N kT (1 + π d₀² n / 2)`. -/
+surface, and the pressure `P = kT d(log Z) / dA` satisfies `P A = N kT (1 + π d₀² n / 2)`. In
+`densityNearContact` the pairs are counted by their distance in the periodic square, and their
+number is divided by the area of the full ring in the Euclidean plane, also when a part of the ring
+lies outside the square. For `N = 0` there is no surface; the density is zero by the convention
+`x / 0 = 0`, and the pressure is zero. -/
 theorem equation10 {N : ℕ} {d₀ A : ℝ} (hd : 0 < d₀) (hA : 0 < A)
     (hZ : 0 < configurationIntegral N d₀ √A) (kT : ℝ) :
     ∃ n, Tendsto (densityNearContact N d₀ √A) (𝓝[>] 0) (𝓝 n) ∧

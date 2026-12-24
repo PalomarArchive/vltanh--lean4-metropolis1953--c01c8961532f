@@ -75,8 +75,12 @@ theorem noOverlap_rigidRun {d₀ α : ℝ} {x₀ : Configuration D N L} (h₀ : 
     · exact ih
 
 /-- **No game of chance** (`II:rigid`), pp. 8 and 9: rigid spheres are the particles with the
-potential `K` for distances less than `d₀`, and zero from there on, where `K` is infinite. For every
-large enough `K` the general method makes the same moves as the method for rigid spheres. -/
+potential `K` for distances less than `d₀`, and zero from there on, where `K` is infinite. For a
+configuration without overlap at first, a fixed sequence `u` of random numbers, with `ξ₃ > 0` in
+every move, and a fixed number `n` of moves, there is a `K₀` such that for every finite `K ≥ K₀` the
+general method has the same configuration after `n` moves as the method for rigid spheres. `K₀` may
+depend on `u` and `n`: for a fixed finite `K` a move from a configuration without overlap to one
+with an overlap is allowed with the positive probability `exp (-ΔE / kT)`. -/
 theorem run_eq_rigidRun {d₀ α kT : ℝ} (hkT : 0 < kT) {x₀ : Configuration D N L}
     (h₀ : NoOverlap d₀ x₀)
     {u : ℕ → (Fin D → ℝ) × ℝ} (hu : ∀ m, 0 < (u m).2) (n : ℕ) :

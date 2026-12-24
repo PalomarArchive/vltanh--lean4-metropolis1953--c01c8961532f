@@ -221,11 +221,12 @@ theorem internalVirial_eq (hd : 0 < d₀) (K : ℕ) :
 /-- **Equation (10) for the motion** (`eq:10`), p. 10, the first equality. The hypothesis `h8` is
 equation (8): over a long time the mean force on each sphere is `∑_j F_ij = m v² π d₀ n`, with the
 mean square `v²` of the velocity. That the number `n` in it is the average density of the other
-particles at the surface of a sphere is the paper's argument on the collisions (`equation8`), which
-is about averages and not about one motion. Then over a long time the pressure tends to a limit
-`P` with `P A = E_kin (1 + π d₀² n / 2)`, where `A = ℓ²` is the area of the square in which the
-centres move. In the canonical ensemble `n` is that density, and
-`P A = N kT (1 + π d₀² n / 2)` (`Metropolis1953.equation10`). -/
+particles at the surface of a sphere, on the whole circle of radius `d₀` around its centre, is the
+paper's argument on the collisions (`equation8`), which is about averages and not about one motion.
+Then over a long time the pressure tends to a limit `P` with `P A = E_kin (1 + π d₀² n / 2)`, where
+`A = ℓ²` is the area of the square in which the centres move. For the canonical ensemble in the
+periodic square, `Metropolis1953.equation10` has `P A = N kT (1 + π d₀² n / 2)`, where `n` is the
+limit of `densityNearContact`, the density for the area of the full ring in the Euclidean plane. -/
 theorem equation10 (hd : 0 < d₀) (hℓ : 0 < ℓ) (hT : Tendsto M.time atTop atTop) {Ekin v2 n : ℝ}
     (hE : Ekin = N * m * v2 / 2) (hkin : Tendsto M.kineticEnergy atTop (𝓝 Ekin))
     (h8 : ∀ i, Tendsto (fun K ↦ ∑ j with j ≠ i, M.meanForce K i j) atTop

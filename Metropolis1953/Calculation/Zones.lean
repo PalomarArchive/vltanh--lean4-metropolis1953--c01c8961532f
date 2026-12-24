@@ -271,7 +271,8 @@ theorem half_index {d₀ K r m : ℝ} (hd : 0 < d₀) (hK : 1 < K) (hr : 0 ≤ r
 
 /-- **The zones give the density** (`IIIB:contact`), p. 11: for a fixed zone `m`, as `K → 1`, the
 canonical average of `N_m` divided by `N / 2` times the area of a zone tends to the density `n` at
-the surface. The paper extrapolates the `N_m` of a fixed `K` to the surface. -/
+the surface, the limit of `densityNearContact`. Both areas are those of full rings in the Euclidean
+plane. The paper extrapolates the `N_m` of a fixed `K` to the surface. -/
 theorem tendsto_zonePairs {N : ℕ} {d₀ L n : ℝ} (hN : 0 < N) (hd : 0 < d₀) (hL : 0 < L)
     (h : Tendsto (densityNearContact N d₀ L) (𝓝[>] 0) (𝓝 n)) {m : ℕ} (hm : 1 ≤ m) :
     Tendsto (fun K ↦ (∫ x in allowedRegion N d₀ L,

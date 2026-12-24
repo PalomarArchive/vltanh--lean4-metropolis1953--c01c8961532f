@@ -51,9 +51,10 @@ theorem convergence {V : ℝ → ℝ} (hV : Measurable V)
         C * r ^ n :=
   Metropolis1953.convergence hV hbelow hkT hα
 
-/-- **Equation (4)** (p. 6): the mean of a property `F` over the configurations after the moves, in
-which a configuration is counted again when a move is forbidden, tends to the canonical average of
-`F`, for every configuration at first and every `F` that has a canonical average. -/
+/-- **Equation (4)** (p. 6): for each fixed property `F` that has a canonical average and each
+configuration `x₀` at first, with probability one the mean of `F` over the configurations after the
+moves, in which a configuration is counted again when a move is forbidden, tends to the canonical
+average of `F`. The event of probability one may depend on `F` and `x₀`. -/
 theorem equation4 {V : ℝ → ℝ} (hV : Measurable V)
     (hbelow : ∀ R, BddBelow (V '' Set.Icc 0 R)) {kT α : ℝ} (hkT : 0 < kT) (hα : 0 < α)
     {F : Configuration D N L → ℝ} (hF : Measurable F)
@@ -96,7 +97,11 @@ section Rigid
 /-- **Equation (10)** (p. 10), the equation of state of `N` rigid spheres of diameter `d₀` in a
 periodic square of area `A`, when the configurations without overlap have a positive volume: the
 average density of the other particles near the surface of a particle has a limit `n` at the
-surface, and the pressure `P = kT d(log Z) / dA` satisfies `P A = N kT (1 + π d₀² n / 2)`. -/
+surface, and the pressure `P = kT d(log Z) / dA` satisfies `P A = N kT (1 + π d₀² n / 2)`. In
+`densityNearContact` the pairs are counted by their distance in the periodic square, and their
+number is divided by the area of the full ring in the Euclidean plane, also when a part of the ring
+lies outside the square. For `N = 0` there is no surface; the density is zero by the convention
+`x / 0 = 0`, and the pressure is zero. -/
 theorem equation10 {N : ℕ} {d₀ A : ℝ} (hd : 0 < d₀) (hA : 0 < A)
     (hZ : 0 < configurationIntegral N d₀ √A) (kT : ℝ) :
     ∃ n, Tendsto (densityNearContact N d₀ √A) (𝓝[>] 0) (𝓝 n) ∧

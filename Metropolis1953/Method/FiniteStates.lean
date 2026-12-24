@@ -417,8 +417,10 @@ theorem canonical_limit (hkT : 0 < kT) {P : Fin N → Matrix S S ℝ}
 
 /-- The hypothesis that a system can stay in its state is needed (`II:canonical-stay`): with two
 states of the same energy and moves that always change the state, equations (5) and (6) hold and the
-method is ergodic, but the ensemble oscillates. In the paper's game the square of the possible
-displacements contains the old position. -/
+method is ergodic, but the ensemble oscillates. For the moves on a finite lattice of positions the
+hypothesis holds, since the displacement zero has a positive probability (`latticeMove_ergodic`).
+For displacements that are uniform in a square its probability is zero, and `convergence`, for the
+continuous square, has an argument that does not use the hypothesis. -/
 theorem canonical_limit_needs_stay :
     ∃ P : Fin 1 → Matrix Bool Bool ℝ, (∀ i, P i ∈ Matrix.rowStochastic ℝ Bool) ∧
       (∀ i, (P i).IsSymm) ∧

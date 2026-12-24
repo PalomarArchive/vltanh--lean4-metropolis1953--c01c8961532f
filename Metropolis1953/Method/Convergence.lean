@@ -219,9 +219,10 @@ theorem convergence {V : ℝ → ℝ} (hV : Measurable V)
   rw [← integral_canonicalLaw hV, integral_indicator_one hB]
   exact h x₀ (Set.mem_univ _) n B hB
 
-/-- **Equation (4)** (`eq:4`), p. 6: the mean `1 / M ∑_{j=1}^M F_j` of a property `F` that has
-a canonical average, over the configurations after the moves, in which a configuration is counted
-again when a move is forbidden, tends to the canonical average of `F`.
+/-- **Equation (4)** (`eq:4`), p. 6: for each fixed property `F` that has a canonical average and
+each configuration `x₀` at first, with probability one the mean `1 / M ∑_{j=1}^M F_j` over the
+configurations after the moves, in which a configuration is counted again when a move is forbidden,
+tends to the canonical average of `F`. The event of probability one may depend on `F` and `x₀`.
 
 Departure from the paper: it deduces (4) from the probabilities of the configurations, but the mean
 is over one sequence of moves. For a bounded `F` the proof here bounds the mean square of the sum of

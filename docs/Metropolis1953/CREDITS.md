@@ -66,3 +66,14 @@ Figures, from the start (2026-12-22 09:15 PST) to the completion of [`REPORT.md`
 The figures come from the transcript of the session (`session_stats.py` of the skill). They include the
 package `ClusterExpansion` and the other work of the session, and leave out the last checks and the
 publication.
+
+## Revision of the descriptions (2026-12-23)
+
+After the comments of an AI review from outside the session, the main session revised docstrings, the
+README, the report and the metadata: the order of the quantifiers in equation (4), the normalization of the
+density at the surface in equation (10) and its value without particles, the scope of the property that a
+system can stay in its state, the dependence of the height of the potential for rigid spheres on the random
+numbers, the estimate of the terms after `C₄`, and the relations to the works of Mayer and Mayer and of
+Clausius. A sub-agent checked the revised text against the Lean statements, and corrected conditions that it
+left out. The statements and the proofs of the theorems are those of the first formalization. All with Claude
+Opus 5.6.

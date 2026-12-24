@@ -229,8 +229,10 @@ theorem rigid_convergence (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
   exact this
 
 /-- **Equation (4) for small rigid spheres** (`II:rigid-mean`): for every diameter up to some
-`δ > 0`, as in `rigid_convergence`, the mean over the moves of a property `F` that has a canonical
-average tends to the mean over the configurations without overlap.
+`δ > 0`, as in `rigid_convergence`, and for each fixed property `F` that has a canonical average and
+each configuration `x₀` without overlap at first, with probability one the mean of `F` over the
+moves tends to the mean over the configurations without overlap. The event of probability one may
+depend on `F` and `x₀`.
 
 Departure from the paper: the same as in `equation4`. -/
 theorem rigid_equation4 (hD : 0 < D) {α : ℝ} (hα : 0 < α) :
